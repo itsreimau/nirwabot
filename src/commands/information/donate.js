@@ -6,20 +6,22 @@ module.exports = {
     category: "information",
     code: async (ctx) => {
         const botText = ctx.db.bot.text;
-        const qrisLink = botText?.qris || "https://files.catbox.moe/es2p23.jpeg";
+        const qrisLink = botText?.qris;
         const customText = botText?.donate;
-        const text = customText ? customText.replace(/%tag%/g, `@${ctx.getId(ctx.sender.jid)}`).replace(/%name%/g, config.bot.name).replace(/%prefix%/g, ctx.used.prefix).replace(/%command%/g, ctx.used.command).replace(/%footer%/g, config.msg.footer).replace(/%readmore%/g, "\u200E".repeat(4001)) :
-            "❖ 083187728625 (DANA & Pulsa & Kuota)\n" +
-            "❖ https://paypal.me/itsreimau (PayPal)\n" +
-            "❖ https://saweria.co/itsreimau (Saweria)\n" +
-            "❖ https://tako.id/itsreimau (Tako)\n" +
-            "❖ https://trakteer.id/itsreimau (Trakteer)";
-        await ctx.reply({
-            image: {
-                url: qrisLink
-            },
-            caption: text,
-            mentions: [ctx.sender.jid]
-        });
+        if (!qrisLink && !customText) return await ctx.reply(ctx.format.info(config.msg.notFound));
+        const text = (customText || "").replace(/%tag%/g, `@${ctx.getId(ctx.sender.jid)}`).replace(/%name%/g, config.bot.name).replace(/%prefix%/g, ctx.used.prefix).replace(/%command%/g, ctx.used.command).replace(/%footer%/g, config.msg.footer).replace(/%readmore%/g, "\u200E".repeat(4001));
+        if (qrisLink)
+            await ctx.reply({
+                image: {
+                    url: qrisLink
+                },
+                caption: text || undefined,
+                mentions: [ctx.sender.jid]
+            });
+        else
+            await ctx.reply({
+                text,
+                mentions: [ctx.sender.jid]
+            });
     }
 };

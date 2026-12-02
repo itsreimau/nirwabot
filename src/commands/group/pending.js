@@ -1,12 +1,3 @@
-const buildUsage = async (ctx, action) =>
-    await ctx.reply(
-        `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-        `${ctx.format.generateCmdExample(ctx.used, "6281234567891")}\n` +
-        ctx.format.generateNotes([
-            `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} all`)} untuk ${action} semua`
-        ])
-    );
-
 module.exports = [{
     name: "approve",
     category: "group",
@@ -24,7 +15,11 @@ module.exports = [{
             return await ctx.reply(ctx.format.info(`Disetujui semua (${allJids.length}).`));
         }
         const target = await ctx.target(["text"]);
-        if (!target.id) return await buildUsage(ctx, "menyetujui");
+        if (!target.id)
+            return await ctx.usage({
+                example: "6281234567891",
+                notes: [`Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} all`)} untuk menyetujui semua`]
+            });
         const pendings = await ctx.group().pendingMembers();
         if (!pendings.some(pending => ctx.helper.areJidsSameUser(pending.lid, target.id))) return await ctx.reply(ctx.format.info("Tidak ada di daftar pending."));
 
@@ -48,7 +43,11 @@ module.exports = [{
             return await ctx.reply(ctx.format.info(`Ditolak semua (${allJids.length}).`));
         }
         const target = await ctx.target(["text"]);
-        if (!target.id) return await buildUsage(ctx, "menolak");
+        if (!target.id)
+            return await ctx.usage({
+                example: "6281234567891",
+                notes: [`Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} all`)} untuk menolak semua`]
+            });
         const pendings = await ctx.group().pendingMembers();
         if (!pendings.some(pending => ctx.helper.areJidsSameUser(pending.lid, target.id))) return await ctx.reply(ctx.format.info("Tidak ada di daftar pending."));
 

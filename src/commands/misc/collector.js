@@ -7,7 +7,6 @@ module.exports = {
     code: async (ctx) => {
         const timeout = Number(ctx.args[0]) || 60000;
         if (isNaN(timeout)) return await ctx.reply(ctx.format.info("Timeout harus angka."));
-
         const collector = ctx.MessageCollector({
             time: timeout,
             filter: (collCtx) => !collCtx.msg.key.fromMe

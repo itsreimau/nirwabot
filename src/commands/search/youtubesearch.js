@@ -9,12 +9,10 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "one last kiss - hikaru utada")
-            );
+        const input = await ctx.requireText("one last kiss - hikaru utada", {
+            allowQuoted: false
+        });
+        if (!input) return;
         if (ctx.helper.isUrl(input))
             return await ctx.reply({
                 text: ctx.format.info("Input URL, gunakan tombol download:"),

@@ -1,14 +1,3 @@
-const buildUsage = async (ctx, example, notesAction) =>
-    await ctx.reply({
-        text: `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-            `${ctx.format.generateCmdExample(ctx.used, example)}\n` +
-            ctx.format.generateNotes([
-                "Balas/quote pesan target.",
-                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} bot`)} untuk ${notesAction} bot`
-            ]),
-        mentions: ["6281234567891@s.whatsapp.net"]
-    });
-
 module.exports = [{
     name: "mute",
     aliases: ["bungkam"],
@@ -27,7 +16,14 @@ module.exports = [{
         }
         const target = await ctx.target(["quoted", "mentioned"]);
         const daysAmount = Number(ctx.args[target.source === "quoted" ? 0 : 1]);
-        if (!target.id) return await buildUsage(ctx, "@6281234567891 8", "mute");
+        if (!target.id)
+            return await ctx.usage({
+                example: "@6281234567891 8",
+                notes: [
+                    "Balas/quote pesan target.",
+                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} bot`)} untuk mute bot`
+                ]
+            });
         if (daysAmount && daysAmount <= 0) return await ctx.reply(ctx.format.info("Durasi mute harus > 0 hari."));
         if (ctx.helper.areJidsSameUser(target.id, ctx.me.lid)) return await ctx.reply(ctx.format.info(`Ketik ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} bot`)} untuk mute bot.`));
         if (await ctx.group().isOwner(target.id)) return await ctx.reply(ctx.format.info("Dia owner grup."));
@@ -59,7 +55,14 @@ module.exports = [{
             return await ctx.reply(ctx.format.info("Bot di-unmute di grup ini."));
         }
         const target = await ctx.target(["quoted", "mentioned"]);
-        if (!target.id) return await buildUsage(ctx, "@6281234567891", "unmute");
+        if (!target.id)
+            return await ctx.usage({
+                example: "@6281234567891",
+                notes: [
+                    "Balas/quote pesan target.",
+                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} bot`)} untuk unmute bot`
+                ]
+            });
         if (ctx.helper.areJidsSameUser(target.id, ctx.me.lid)) return await ctx.reply(ctx.format.info(`Ketik ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} bot`)} untuk unmute bot.`));
         if (await ctx.group().isOwner(target.id)) return await ctx.reply(ctx.format.info("Dia owner grup."));
 

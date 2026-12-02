@@ -3,12 +3,8 @@ module.exports = {
     aliases: ["input"],
     category: "misc",
     code: async (ctx) => {
-        const input = ctx.text || ctx.quoted?.body;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "rei ayanami")
-            );
+        const input = await ctx.requireText("rei ayanami");
+        if (!input) return;
         await ctx.reply(input);
     }
 };

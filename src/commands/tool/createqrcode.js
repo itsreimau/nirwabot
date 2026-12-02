@@ -7,12 +7,10 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "rei ayanami")
-            );
+        const input = await ctx.requireText("rei ayanami", {
+            allowQuoted: false
+        });
+        if (!input) return;
 
         const result = ctx.api.createUrl("faaa", "/faa/qr-create", {
             text: input

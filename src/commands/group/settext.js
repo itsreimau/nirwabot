@@ -14,14 +14,13 @@ module.exports = {
         const text = ctx.text?.startsWith(`${key} `) ? ctx.text.slice(key.length + 1) : ctx.quoted?.body;
         if (key?.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "settext"));
         if (!key || !text)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, ctx.helper.getRandomElement(["welcome Selamat datang di grup!", "welcome delete"]))}\n` +
-                ctx.format.generateNotes([
+            return await ctx.usage({
+                example: ctx.helper.getRandomElement(["welcome Selamat datang di grup!", "welcome delete"]),
+                notes: [
                     `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`,
                     `Gunakan: ${ctx.format.inlineCode("delete")} untuk hapus`
-                ])
-            );
+                ]
+            });
 
         const setKey = key.toLowerCase();
         if (!validKeys.includes(setKey)) return await ctx.reply(ctx.format.info(`Teks ${ctx.format.inlineCode(key)} tidak valid.`));

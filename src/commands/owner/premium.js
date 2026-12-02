@@ -1,17 +1,12 @@
 const config = require("../../runtime/config");
 
-const buildUsage = async (ctx) =>
-    await ctx.reply({
-        text: `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-            `${ctx.format.generateCmdExample(ctx.used, "@6281234567891 8 -s")}\n` +
-            `${ctx.format.generateNotes([
-                "Balas/quote pesan target."
-            ])}\n` +
-            ctx.format.generatesFlagInfo({
-                "-s": "Diam, tanpa notifikasi"
-            }),
-        mentions: ["6281234567891@s.whatsapp.net"]
-    });
+const usage = {
+    example: "@6281234567891 8 -s",
+    notes: ["Balas/quote pesan target."],
+    flags: {
+        "-s": "Diam, tanpa notifikasi"
+    }
+};
 
 module.exports = [{
     name: "addpremiumuser",
@@ -23,7 +18,7 @@ module.exports = [{
     code: async (ctx) => {
         const target = await ctx.target();
         const daysAmount = Number(ctx.args[target.source === "quoted" ? 0 : 1]);
-        if (!target.id) return await buildUsage(ctx);
+        if (!target.id) return await ctx.usage(usage);
         if (daysAmount && daysAmount <= 0) return await ctx.reply(ctx.format.info("Durasi premium harus > 0 hari."));
 
         const flag = ctx.flag({
@@ -56,7 +51,7 @@ module.exports = [{
     },
     code: async (ctx) => {
         const target = await ctx.target();
-        if (!target.id) return await buildUsage(ctx);
+        if (!target.id) return await ctx.usage(usage);
         const targetDb = ctx.getDb("users", target.id);
         targetDb.premium = false;
         targetDb.premiumExpiration = null;

@@ -1,12 +1,7 @@
-const buildUsage = async (ctx) =>
-    await ctx.reply({
-        text: `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-            `${ctx.format.generateCmdExample(ctx.used, "@6281234567891")}\n` +
-            ctx.format.generateNotes([
-                "Balas/quote pesan target."
-            ]),
-        mentions: ["6281234567891@s.whatsapp.net"]
-    });
+const usage = {
+    example: "@6281234567891",
+    notes: ["Balas/quote pesan target."]
+};
 
 module.exports = [{
     name: "warning",
@@ -20,10 +15,9 @@ module.exports = [{
     },
     code: async (ctx) => {
         const target = await ctx.target(["quoted", "mentioned"]);
-        if (!target.id) return await buildUsage(ctx);
+        if (!target.id) return await ctx.usage(usage);
         if (ctx.helper.areJidsSameUser(target.id, ctx.me.lid)) return await ctx.reply(ctx.format.info("Tidak bisa warning bot."));
         if (await ctx.group().isOwner(target.id)) return await ctx.reply(ctx.format.info("Tidak bisa warning owner."));
-
         const groupDb = ctx.db.group;
         const warnings = groupDb.warnings;
         const maxWarnings = groupDb.maxwarnings;
@@ -62,10 +56,9 @@ module.exports = [{
     },
     code: async (ctx) => {
         const target = await ctx.target(["quoted", "mentioned"]);
-        if (!target.id) return await buildUsage(ctx);
+        if (!target.id) return await ctx.usage(usage);
         if (ctx.helper.areJidsSameUser(target.id, ctx.me.lid)) return await ctx.reply(ctx.format.info("Tidak bisa warning bot."));
         if (await ctx.group().isOwner(target.id)) return await ctx.reply(ctx.format.info("Tidak bisa warning owner."));
-
         const groupDb = ctx.db.group;
         const warnings = groupDb.warnings;
         const maxWarnings = groupDb.maxwarnings;

@@ -16,26 +16,24 @@ module.exports = {
                 default: false
             }
         });
-        const url = flag.input || ctx.helper.extractUrlFromText(ctx.quoted?.body);
-        if (!url)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "https://open.spotify.com/track/5RhWszHMSKzb7KiXk4Ae0M")}\n` +
-                ctx.format.generatesFlagInfo({
-                    "-d": "Kirim sebagai dokumen"
-                })
-            );
-        if (!ctx.helper.isUrl(url)) return await ctx.reply(ctx.format.info(config.msg.invalidUrl));
+        const url = await ctx.requireUrl("https://open.spotify.com/track/5RhWszHMSKzb7KiXk4Ae0M", {
+            url: flag.input,
+            flags: {
+                "-d": "Kirim sebagai dokumen"
+            }
+        });
+        if (!url) return;
 
         const apiUrl = ctx.api.createUrl("nexray", "/downloader/spotify", {
-            url
+            url: url
         });
-        const result = (await ctx.request.get(apiUrl)).data.result;
+        const result = (await ctx.request.get(apiUrl)).data?.result;
+        if (!result?.url) return await ctx.reply(ctx.format.info(config.msg.notFound));
         const content = flag.document ? {
             document: {
                 url: result.url
             },
-            fileName: `${result.title}.mp3`,
+            fileName: `${result.title || "audio"}.mp3`,
             mimetype: "audio/mpeg",
             caption: `❖ ${ctx.format.bold("URL")}: ${url}`
         } : {

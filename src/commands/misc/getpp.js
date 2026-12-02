@@ -5,13 +5,9 @@ module.exports = {
     code: async (ctx) => {
         const target = await ctx.target();
         if (!target.id)
-            return await ctx.reply({
-                text: `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                    `${ctx.format.generateCmdExample(ctx.used, "@6281234567891")}\n` +
-                    ctx.format.generateNotes([
-                        "Balas/quote pesan target."
-                    ]),
-                mentions: ["6281234567891@s.whatsapp.net"]
+            return await ctx.usage({
+                example: "@6281234567891",
+                notes: ["Balas/quote pesan target."]
             });
 
         const result = await ctx.core.profilePictureUrl(target.id);

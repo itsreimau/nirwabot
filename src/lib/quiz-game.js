@@ -157,7 +157,7 @@ class QuizGame {
             const data = await this._prepareQuestion(ctx);
             const game = {
                 timeout: this.timeout,
-                answer: data[this.answerKey].toLowerCase(),
+                answer: String(rawAnswer).trim().toLowerCase(),
                 data
             };
             await this._sendQuestion(ctx, data);

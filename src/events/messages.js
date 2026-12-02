@@ -1,7 +1,64 @@
 const config = require("../runtime/config");
 const logger = require("../utils/logger");
 const util = require("node:util");
-const moment = require("moment-timezone");
+
+const activityBuffer = new Map();
+const spamTracker = new Map();
+
+function flushActivityBuffer(bot) {
+    if (!activityBuffer.size || !bot?.db) return;
+    const groupsCol = bot.db.getCollection("groups");
+    if (!groupsCol) return;
+    for (const [groupJid, entry] of activityBuffer.entries()) {
+        const groupDb = bot.helper.getDb(groupsCol, groupJid);
+        if (!groupDb) continue;
+        if (groupDb.lastTopResetMonth && groupDb.lastTopResetMonth !== entry.month) {
+            groupDb.members = (groupDb.members || []).map(member => ({
+                ...member,
+                sent: 0
+            }));
+            groupDb.lastTopResetMonth = entry.month;
+        } else if (!groupDb.lastTopResetMonth) {
+            groupDb.lastTopResetMonth = entry.month;
+        }
+        const members = groupDb.members || [];
+        for (const [senderJid, stats] of entry.users.entries()) {
+            const existing = members.find(member => bot.helper.areJidsSameUser(member.id, senderJid));
+            if (existing) {
+                existing.sent = (existing.sent || 0) + stats.count;
+                if (stats.pushName) existing.pushName = stats.pushName;
+            } else {
+                members.push({
+                    id: senderJid,
+                    sent: stats.count,
+                    pushName: stats.pushName
+                });
+            }
+        }
+        groupDb.members = members;
+        groupDb.save();
+    }
+    activityBuffer.clear();
+}
+
+function recordGroupMessage(groupJid, senderJid, pushName, currentMonth) {
+    let groupEntry = activityBuffer.get(groupJid);
+    if (!groupEntry || groupEntry.month !== currentMonth) {
+        groupEntry = {
+            month: currentMonth,
+            users: new Map()
+        };
+        activityBuffer.set(groupJid, groupEntry);
+    }
+    const prev = groupEntry.users.get(senderJid) || {
+        count: 0,
+        pushName: null
+    };
+    groupEntry.users.set(senderJid, {
+        count: prev.count + 1,
+        pushName: pushName || prev.pushName
+    });
+}
 
 async function handleWarning(ctx, senderJid, senderId, groupJid, groupDb) {
     const {
@@ -42,6 +99,11 @@ async function handleAntiViolation(ctx, text, senderJid, senderId, groupJid, gro
 }
 
 module.exports = (bot) => {
+    bot.flushActivity = () => flushActivityBuffer(bot);
+    if (bot.activityFlushInterval) clearInterval(bot.activityFlushInterval);
+    bot.activityFlushInterval = setInterval(() => flushActivityBuffer(bot), 30000);
+    if (bot.activityFlushInterval.unref) bot.activityFlushInterval.unref();
+
     bot.ev.on("MessagesUpsert", async (ctx) => {
         try {
             const {
@@ -57,30 +119,29 @@ module.exports = (bot) => {
             const senderId = ctx.getId(senderJid);
             const senderName = ctx.sender.pushName;
             const groupJid = isGroup ? ctx.id : null;
-            const groupName = isGroup ? await ctx.group().name() : null;
 
             const isOwner = ctx.sender.isOwner();
             const isCmd = ctx.isCmd();
-            const isAdmin = isGroup ? await ctx.group().isSenderAdmin() : false;
 
             const botDb = ctx.db.bot;
             const senderDb = ctx.db.user;
             const groupDb = ctx.db.group;
             if (!senderDb || (isGroup && !groupDb)) return;
 
-            if (senderDb.premium && senderDb.premiumExpiration && Date.now() >= senderDb.premiumExpiration) {
+            if (senderDb.premium && senderDb.premiumExpiration != null && Date.now() >= senderDb.premiumExpiration) {
                 senderDb.premium = false;
                 senderDb.premiumExpiration = null;
                 senderDb.save();
             }
+            const mode = ctx.helper.isModeAllowed(botDb.mode, {
+                isOwner,
+                isPremium: senderDb.premium,
+                isGroup,
+                isPrivate
+            });
+            if (!mode) return;
 
-            if (botDb.mode === "premium" && !isOwner && !senderDb.premium) return;
-            if (botDb.mode === "group" && isPrivate && !isOwner && !senderDb.premium) return;
-            if (botDb.mode === "private" && isGroup && !isOwner && !senderDb.premium) return;
-            if (botDb.mode === "self" && !isOwner) return;
-
-            const now = moment().tz(config.system.timeZone);
-            if (config.system.unavailableAtNight && !isOwner && !senderDb.premium && now.hour() >= 0 && now.hour() < 6) return;
+            if (ctx.helper.isNightRestricted(isOwner, senderDb.premium)) return;
 
             if (isCmd?.prefix && botDb?.lastPrefix !== isCmd.prefix) {
                 botDb.lastPrefix = isCmd.prefix;
@@ -129,81 +190,67 @@ module.exports = (bot) => {
             }
 
             if (isGroup) {
-                if (!isCmd || isCmd?.didyoumean) logger.trace(`Incoming message from group: ${groupName} (${groupJid}), by: ${senderName} (${senderJid})`);
+                if (!isCmd || isCmd?.didyoumean) {
+                    const groupName = await ctx.group().name();
+                    logger.trace(`Incoming message from group: ${groupName} (${groupJid}), by: ${senderName} (${senderJid})`);
+                }
 
-                if (groupDb.sewa && Date.now() >= groupDb.sewaExpiration) {
+                if (groupDb.sewa && groupDb.sewaExpiration != null && Date.now() >= groupDb.sewaExpiration) {
                     groupDb.sewa = false;
                     groupDb.sewaExpiration = null;
                     groupDb.save();
                 }
 
                 if (groupDb.mutebot) return;
-                const muteList = groupDb.mute;
-                groupDb.mute = muteList.filter(mute => !mute.expiration || Date.now() < mute.expiration);
-                if (groupDb.mute.length !== muteList.length) groupDb.save();
-                if (groupDb.mute.some(mute => ctx.helper.areJidsSameUser(mute.id, senderJid))) await ctx.delete(msg.key);
-
-                const currentMonth = now.format("YYYY-MM");
-                if (groupDb.lastTopResetMonth && groupDb.lastTopResetMonth !== currentMonth) {
-                    groupDb.members = groupDb.members.map(m => ({
-                        ...m,
-                        sent: 0
-                    }));
-                    groupDb.lastTopResetMonth = currentMonth;
-                    groupDb.save();
-                } else if (!groupDb.lastTopResetMonth) {
-                    groupDb.lastTopResetMonth = currentMonth;
+                const muteList = groupDb.mute || [];
+                const activeMutes = muteList.filter(mute => mute.expiration == null || Date.now() < mute.expiration);
+                if (activeMutes.length !== muteList.length) {
+                    groupDb.mute = activeMutes;
                     groupDb.save();
                 }
-                let members = groupDb.members || [];
-                const existing = members.find(m => ctx.helper.areJidsSameUser(m.id, senderJid));
-                if (existing) {
-                    existing.sent = (existing.sent || 0) + 1;
-                    if (ctx.sender.pushName) existing.pushName = ctx.sender.pushName;
-                } else {
-                    members.push({
-                        id: senderJid,
-                        sent: 1,
-                        pushName: ctx.sender.pushName
-                    });
-                }
-                groupDb.members = members;
-                groupDb.save();
+                if (activeMutes.some(mute => ctx.helper.areJidsSameUser(mute.id, senderJid))) return await ctx.delete(msg.key);
 
-                if (!isCmd && !isOwner && !isAdmin) {
-                    const antiActions = [
-                        ["antiaudio", "audio"],
-                        ["antidocument", "document"],
-                        ["antiimage", "image"],
-                        ["antisticker", "sticker"],
-                        ["antivideo", "video"]
-                    ];
-                    for (const [type, media] of antiActions) {
-                        if (groupDb.option?.[type] && ctx.isMedia([media], ["primary"])) await handleAntiViolation(ctx, `Jangan kirim ${media}.`, senderJid, senderId, groupJid, groupDb);
-                    }
+                const {
+                    yearMonth: currentMonth
+                } = ctx.helper.getTimeInfo();
+                recordGroupMessage(groupJid, senderJid, ctx.sender.pushName, currentMonth);
 
-                    if (groupDb.option?.antigcsw && msg.message?.groupStatusMessageV2?.contextInfo?.isGroupStatus) await handleAntiViolation(ctx, "Jangan kirim SW grup, fomo lu?", senderJid, senderId, groupJid, groupDb);
-                    if (groupDb.option?.antilink && msg.body && ctx.helper.isUrl(msg.body)) await handleAntiViolation(ctx, "Jangan kirim link.", senderJid, senderId, groupJid, groupDb);
-                    if (groupDb.option?.antispam) {
-                        const now = Date.now();
-                        const spamData = groupDb.spam;
-                        const senderSpam = spamData.find(spam => ctx.helper.areJidsSameUser(spam.id, senderJid)) || {
-                            id: senderJid,
-                            count: 0,
-                            lastMessageTime: 0
-                        };
-                        senderSpam.count = now - senderSpam.lastMessageTime < 5000 ? senderSpam.count + 1 : 1;
-                        senderSpam.lastMessageTime = now;
-                        if (!spamData.some(spam => ctx.helper.areJidsSameUser(spam.id, senderJid))) spamData.push(senderSpam);
-                        groupDb.spam = spamData;
-                        if (senderSpam.count > 5) {
-                            await handleAntiViolation(ctx, "Jangan spam, ngelag woy!", senderJid, senderId, groupJid, groupDb);
-                            groupDb.spam = spamData.filter(spam => !ctx.helper.areJidsSameUser(spam.id, senderJid));
+                if (!isCmd && !isOwner) {
+                    const opt = groupDb.option || {};
+                    const hasAnyAnti = opt.antiaudio || opt.antidocument || opt.antiimage || opt.antisticker || opt.antivideo || opt.antigcsw || opt.antilink || opt.antispam || opt.antitagsw || opt.antitoxic;
+                    if (hasAnyAnti && !await ctx.group().isSenderAdmin()) {
+                        const antiActions = [
+                            ["antiaudio", "audio"],
+                            ["antidocument", "document"],
+                            ["antiimage", "image"],
+                            ["antisticker", "sticker"],
+                            ["antivideo", "video"]
+                        ];
+                        for (const [type, media] of antiActions) {
+                            if (opt[type] && ctx.isMedia([media], ["primary"])) await handleAntiViolation(ctx, `Jangan kirim ${media}.`, senderJid, senderId, groupJid, groupDb);
                         }
-                        groupDb.save();
+                        if (opt.antigcsw && msg.message?.groupStatusMessageV2?.contextInfo?.isGroupStatus) await handleAntiViolation(ctx, "Jangan kirim SW grup, fomo lu?", senderJid, senderId, groupJid, groupDb);
+                        if (opt.antilink && msg.body && ctx.helper.isUrl(msg.body)) await handleAntiViolation(ctx, "Jangan kirim link.", senderJid, senderId, groupJid, groupDb);
+                        if (opt.antispam) {
+                            const now = Date.now();
+                            const spamKey = `${groupJid}:${senderJid}`;
+                            const prev = spamTracker.get(spamKey) || {
+                                count: 0,
+                                lastMessageTime: 0
+                            };
+                            const count = now - prev.lastMessageTime < 5000 ? prev.count + 1 : 1;
+                            spamTracker.set(spamKey, {
+                                count,
+                                lastMessageTime: now
+                            });
+                            if (count > 5) {
+                                spamTracker.delete(spamKey);
+                                await handleAntiViolation(ctx, "Jangan spam, ngelag woy!", senderJid, senderId, groupJid, groupDb);
+                            }
+                        }
+                        if (opt.antitagsw && msg.message?.protocolMessage?.type === 25) await handleAntiViolation(ctx, "Jangan tag SW, gak ada yg peduli!", senderJid, senderId, groupJid, groupDb);
+                        if (opt.antitoxic && msg.body && /(anj(k|g)|ajn?|a?njin|bajingan|b(a?n)?gsa?t|ko?nto?l|me?me?k|pe?pe?k|meki|titi(t|d)|pe?ler|tetek|toket|ngewe|go?blo?k|to?lo?l|idiot|(k|ng)e?nto?(t|d)|jembut|bego|dajj?al|janc(u|o)k|pantek|puki|kimak|kampang|lonte|col(i|mek?)|pelacur|henceu?t|nigga|fuck|dick|bitch|tits|bastard|asshole|dontol|kontoi|ontol)/i.test(msg.body)) await handleAntiViolation(ctx, "Jangan toxic, dasar SDM rendah!", senderJid, senderId, groupJid, groupDb);
                     }
-                    if (groupDb.option?.antitagsw && msg.message?.protocolMessage?.type === 25) await handleAntiViolation(ctx, "Jangan tag SW, gak ada yg peduli!", senderJid, senderId, groupJid, groupDb);
-                    if (groupDb.option?.antitoxic && msg.body && /(anj(k|g)|ajn?|a?njin|bajingan|b(a?n)?gsa?t|ko?nto?l|me?me?k|pe?pe?k|meki|titi(t|d)|pe?ler|tetek|toket|ngewe|go?blo?k|to?lo?l|idiot|(k|ng)e?nto?(t|d)|jembut|bego|dajj?al|janc(u|o)k|pantek|puki|kimak|kampang|lonte|col(i|mek?)|pelacur|henceu?t|nigga|fuck|dick|bitch|tits|bastard|asshole|dontol|kontoi|ontol)/i.test(msg.body)) await handleAntiViolation(ctx, "Jangan toxic, dasar SDM rendah!", senderJid, senderId, groupJid, groupDb);
                 }
 
                 const afkMentions = ctx.quoted ? [ctx.quoted.sender.jid] : await ctx.getMentioned();

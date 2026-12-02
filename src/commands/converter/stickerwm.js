@@ -10,11 +10,12 @@ module.exports = {
     code: async (ctx) => {
         const input = ctx.text;
         if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send", "reply"], ["text", "sticker"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "stiker saya|itsreimau")
-            );
-        if (!ctx.isMedia(["sticker"], ["quoted"])) return await ctx.reply(ctx.format.generateInstruction(["reply"], ["sticker"]));
+            return await ctx.usage({
+                actions: ["send", "reply"],
+                types: ["text", "sticker"],
+                example: "stiker saya|itsreimau"
+            });
+        if (!await ctx.requireMedia(["sticker"], ["quoted"])) return;
 
         const buffer = await ctx.msg.media.download() || await ctx.quoted.msg.media.download();
         const [packname, author] = input.split("|");

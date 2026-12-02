@@ -8,15 +8,13 @@ module.exports = {
         group: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "open")}\n` +
-                ctx.format.generateNotes([
-                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
-                ])
-            );
+        const input = await ctx.requireText("open", {
+            allowQuoted: false,
+            notes: [
+                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
+            ]
+        });
+        if (!input) return;
         if (input.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "group"));
 
         const actionMap = {

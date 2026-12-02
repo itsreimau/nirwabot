@@ -9,13 +9,12 @@ module.exports = {
     code: async (ctx) => {
         const [surat, ayat] = ctx.args;
         if (!surat && !ayat)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "21 35")}\n` +
-                ctx.format.generateNotes([
+            return await ctx.usage({
+                example: "21 35",
+                notes: [
                     `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
-                ])
-            );
+                ]
+            });
         if (surat.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "alquran"));
         if (isNaN(surat) || surat < 1 || surat > 114) return await ctx.reply(ctx.format.info("Surah 1–114."));
 

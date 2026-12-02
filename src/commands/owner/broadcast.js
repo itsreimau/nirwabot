@@ -19,15 +19,12 @@ module.exports = [{
         restrict: true
     },
     code: async (ctx) => {
-        const input = ctx.text || ctx.quoted?.body;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "halo, dunia!")}\n` +
-                ctx.format.generateNotes([
-                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} blacklist`)} untuk memasukkan grup ke blacklist (Hanya berfungsi pada grup)`
-                ])
-            );
+        const input = await ctx.requireText("halo, dunia!", {
+            notes: [
+                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} blacklist`)} untuk memasukkan grup ke blacklist (Hanya berfungsi pada grup)`
+            ]
+        });
+        if (!input) return;
         const botDb = ctx.db.bot;
         const blacklist = botDb.blacklistBroadcast;
         if (ctx.args[0]?.toLowerCase() === "blacklist" && ctx.isGroup()) return await handleBlacklist(ctx, botDb, blacklist);
@@ -39,7 +36,9 @@ module.exports = [{
             duration
         } = ctx.helper.calculateDelays(groupJids.length);
         const waitMsg = await ctx.reply(ctx.format.info(`Mengirim ke ${groupJids.length} grup, estimasi ${ctx.format.convertMsToDuration(duration)}`));
+        let sentCount = 0;
         for (let i = 0; i < groupJids.length; i++) {
+            if (ctx.bot.isShuttingDown) break;
             try {
                 await ctx.sendMessage(groupJids[i], {
                     image: {
@@ -56,10 +55,12 @@ module.exports = [{
                         id: `${ctx.used.prefix}donate`
                     }]
                 });
+                sentCount++;
+                await ctx.edit(ctx.format.info(`Terkirim ke ${sentCount}/${groupJids.length} grup.`), waitMsg.key);
                 await ctx.helper.delay(delays[i]);
             } catch {}
         }
-        await ctx.edit(ctx.format.info(`Terkirim ke ${groupJids.length} grup.`), waitMsg.key);
+        await ctx.edit(ctx.format.info(`Terkirim ke ${sentCount}/${groupJids.length} grup.`), waitMsg.key);
     }
 }, {
     name: "broadcastgcsw",
@@ -73,13 +74,12 @@ module.exports = [{
         const input = ctx.text || ctx.quoted?.body;
         const type = ctx.isMedia(["image", "video"]);
         if (!input && !type)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "halo, dunia!")}\n` +
-                ctx.format.generateNotes([
+            return await ctx.usage({
+                example: "halo, dunia!",
+                notes: [
                     `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} blacklist`)} untuk memasukkan grup ke blacklist (Hanya berfungsi pada grup)`
-                ])
-            );
+                ]
+            });
         const botDb = ctx.db.bot;
         const blacklist = botDb.blacklistBroadcast;
         if (ctx.args[0]?.toLowerCase() === "blacklist" && ctx.isGroup()) return await handleBlacklist(ctx, botDb, blacklist);
@@ -97,7 +97,9 @@ module.exports = [{
             duration
         } = ctx.helper.calculateDelays(groupJids.length);
         const waitMsg = await ctx.reply(ctx.format.info(`Mengirim ke ${groupJids.length} grup, estimasi ${ctx.format.convertMsToDuration(duration)}`));
+        let sentCount = 0;
         for (let i = 0; i < groupJids.length; i++) {
+            if (ctx.bot.isShuttingDown) break;
             try {
                 await ctx.sendMessage(groupJids[i], {
                     ...content,
@@ -107,9 +109,11 @@ module.exports = [{
                     },
                     groupStatus: true
                 });
+                sentCount++;
+                await ctx.edit(ctx.format.info(`Terkirim ke ${sentCount}/${groupJids.length} grup.`), waitMsg.key);
                 await ctx.helper.delay(delays[i]);
             } catch {}
         }
-        await ctx.edit(ctx.format.info(`Terkirim ke ${groupJids.length} grup.`), waitMsg.key);
+        await ctx.edit(ctx.format.info(`Terkirim ke ${sentCount}/${groupJids.length} grup.`), waitMsg.key);
     }
 }];

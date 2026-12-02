@@ -5,6 +5,7 @@ const { Group, GroupData } = require("./group");
 const helper = require("./helper");
 const list = require("./list");
 const axios = require("../utils/http");
+const config = require("../runtime/config");
 const util = require("node:util");
 const { uguu } = require("@neoxr/helper");
 
@@ -243,6 +244,54 @@ class Ctx {
         return false;
     }
 
+    async usage(options = {}) {
+        const {
+            example
+        } = options;
+        const text = format.generateInstruction({
+            used: this._used,
+            ...options
+        });
+        const mentions = [...(example?.match(/@(\d+)/g) || [])].map(mention => mention.slice(1) + Baileys.S_WHATSAPP_NET);
+        await this.reply(mentions.length ? {
+            text,
+            mentions
+        } : text);
+        return null;
+    }
+
+    async requireText(example, {
+        text = this._text,
+        allowQuoted = true,
+        ...options
+    } = {}) {
+        return text || (allowQuoted ? this.quoted?.body : null) || await this.usage({
+            example,
+            ...options
+        });
+    }
+
+    async requireUrl(example, {
+        url = this._args[0],
+        ...options
+    } = {}) {
+        const candidate = url || helper.extractUrlFromText(this.quoted?.body);
+        if (!candidate) return await this.usage({
+            example,
+            ...options
+        });
+        if (helper.isUrl(candidate)) return candidate;
+        await this.reply(format.info(config.msg.invalidUrl));
+        return null;
+    }
+
+    async requireMedia(types, sources = ["primary", "quoted"]) {
+        return this.isMedia(types, sources) || await this.usage({
+            actions: sources.map(source => source === "primary" ? "send" : "reply"),
+            types
+        });
+    }
+
     isCmd() {
         const result = helper.parseCommand(this._self.prefix, this._msg.body);
         if (!result.commandName) return null;
@@ -284,8 +333,6 @@ class Ctx {
             return null;
         }
     }
-
-
 }
 
 const CtxMixin = require("./ctx-actions");

@@ -1,13 +1,11 @@
 const config = require("../../runtime/config");
 
-const buildUsage = async (ctx) =>
-    await ctx.reply(
-        `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-        `${ctx.format.generateCmdExample(ctx.used, "https://www.youtube.com/watch?v=0Uhh62MUEic -d")}\n` +
-        ctx.format.generatesFlagInfo({
-            "-d": "Kirim sebagai dokumen"
-        })
-    );
+const usage = {
+    example: "https://www.youtube.com/watch?v=0Uhh62MUEic -d",
+    flags: {
+        "-d": "Kirim sebagai dokumen"
+    }
+};
 
 module.exports = [{
     name: "youtubeaudio",
@@ -25,19 +23,22 @@ module.exports = [{
                 default: false
             }
         });
-        const url = flag.input || ctx.helper.extractUrlFromText(ctx.quoted?.body);
-        if (!url) return await buildUsage(ctx);
-        if (!ctx.helper.isUrl(url)) return await ctx.reply(ctx.format.info(config.msg.invalidUrl));
+        const url = await ctx.requireUrl(usage.example, {
+            url: flag.input,
+            flags: usage.flags
+        });
+        if (!url) return;
 
         const apiUrl = ctx.api.createUrl("nexray", "/downloader/ytmp3", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data.result;
+        const result = (await ctx.request.get(apiUrl)).data?.result;
+        if (!result?.url) return await ctx.reply(ctx.format.info(config.msg.notFound));
         const content = flag.document ? {
             document: {
                 url: result.url
             },
-            fileName: `${result.title}.mp3`,
+            fileName: `${result.title || "audio"}.mp3`,
             mimetype: "audio/mpeg",
             caption: `❖ ${ctx.format.bold("URL")}: ${url}`
         } : {
@@ -64,19 +65,22 @@ module.exports = [{
                 default: false
             }
         });
-        const url = flag.input || ctx.helper.extractUrlFromText(ctx.quoted?.body);
-        if (!url) return await buildUsage(ctx);
-        if (!ctx.helper.isUrl(url)) return await ctx.reply(ctx.format.info(config.msg.invalidUrl));
+        const url = await ctx.requireUrl(usage.example, {
+            url: flag.input,
+            flags: usage.flags
+        });
+        if (!url) return;
 
         const apiUrl = ctx.api.createUrl("zellrayy", "/download/youtube", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data.result;
+        const result = (await ctx.request.get(apiUrl)).data?.result;
+        if (!result?.download) return await ctx.reply(ctx.format.info(config.msg.notFound));
         const content = flag.document ? {
             document: {
                 url: result.download
             },
-            fileName: `${result.title}.mp4`,
+            fileName: `${result.title || "video"}.mp4`,
             mimetype: "video/mp4",
             caption: `❖ ${ctx.format.bold("URL")}: ${url}`
         } : {

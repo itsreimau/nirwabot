@@ -9,13 +9,11 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "get in the fucking robot|shinji!")
-            );
-        if (!ctx.isMedia(["image", "sticker"])) return await ctx.reply(ctx.format.generateInstruction(["send", "reply"], ["image", "sticker"]));
+        const input = await ctx.requireText("get in the fucking robot|shinji!", {
+            allowQuoted: false
+        });
+        if (!input) return;
+        if (!await ctx.requireMedia(["image", "sticker"])) return;
 
         let [top, bottom] = input.split("|").map(inp => inp);
         [top, bottom] = bottom ? [top || " ", bottom] : [" ", top || " "];

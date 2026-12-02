@@ -1,6 +1,5 @@
 const config = require("../runtime/config");
 const logger = require("../utils/logger");
-const util = require("node:util");
 
 module.exports = (bot) => {
     bot.ev.once("ClientReady", async (b) => {

@@ -75,7 +75,6 @@ const bot = new Client({
                 text: {},
                 sewa: false,
                 sewaExpiration: null,
-                spam: [],
                 lastTopResetMonth: null
             },
             bot: {
@@ -101,6 +100,8 @@ bot.launch().catch(error => logger.error(`Launch error: ${util.format(error)}`))
 const shutdown = async (signal) => {
     logger.info(`Received ${signal}, shutting down gracefully...`);
     bot.isShuttingDown = true;
+    if (bot.activityFlushInterval) clearInterval(bot.activityFlushInterval);
+    if (bot.flushActivity) bot.flushActivity();
     if (bot.storeSaveInterval) clearInterval(bot.storeSaveInterval);
     if (bot.storeCleanupInterval) clearInterval(bot.storeCleanupInterval);
     if (bot.useStore && bot.store) {

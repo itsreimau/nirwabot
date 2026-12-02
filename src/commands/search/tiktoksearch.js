@@ -7,12 +7,10 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "evangelion")
-            );
+        const input = await ctx.requireText("evangelion", {
+            allowQuoted: false
+        });
+        if (!input) return;
 
         const apiUrl = ctx.api.createUrl("zellrayy", "/search/tiktok", {
             q: input

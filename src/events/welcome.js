@@ -1,5 +1,4 @@
 const config = require("../runtime/config");
-const moment = require("moment-timezone");
 
 async function WelcomeHandler(bot, welcome, type, isSimulate = false) {
     const groupJid = welcome.id;
@@ -10,9 +9,7 @@ async function WelcomeHandler(bot, welcome, type, isSimulate = false) {
     if (!isSimulate && groupDb.mutebot) return;
     if (!isSimulate && !groupDb.option?.welcome) return;
     if (!isSimulate && !["group", "public"].includes(botDb.mode)) return;
-
-    const hour = moment().tz(config.system.timeZone).hour();
-    if (!isSimulate && config.system.unavailableAtNight && hour >= 0 && hour < 6) return;
+    if (!isSimulate && bot.helper.isNightRestricted(false, false)) return;
 
     const isWelcome = type === "UserJoin";
     const tag = `@${bot.getId(participantJid)}`;

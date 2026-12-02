@@ -8,13 +8,11 @@ module.exports = {
         premium: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "make it evangelion art style")
-            );
-        if (!ctx.isMedia(["image"])) return await ctx.reply(ctx.format.generateInstruction(["send", "reply"], ["image"]));
+        const input = await ctx.requireText("make it evangelion art style", {
+            allowQuoted: false
+        });
+        if (!input) return;
+        if (!await ctx.requireMedia(["image"])) return;
 
         const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
         const result = ctx.api.createUrl("faaa", "/faa/nano-banana", {

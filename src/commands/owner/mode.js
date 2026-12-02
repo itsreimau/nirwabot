@@ -8,15 +8,13 @@ module.exports = {
         owner: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "self")}\n` +
-                ctx.format.generateNotes([
-                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
-                ])
-            );
+        const input = await ctx.requireText("self", {
+            allowQuoted: false,
+            notes: [
+                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
+            ]
+        });
+        if (!input) return;
         if (input.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "mode"));
 
         const mode = input.toLowerCase();

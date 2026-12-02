@@ -56,14 +56,19 @@ function formatSize(byteCount, withPerSecond = false) {
     return `${size.toFixed(2)} ${bytes[index]}${withPerSecond ? "/s" : ""}`;
 }
 
-function generateCmdExample(used, args) {
-    if (!used || !args) return "Argumen tidak lengkap.";
-    return `Contoh: ${inlineCode(`${used.prefix + used.command} ${args}`)}`;
-}
-
-function generateInstruction(actions, mediaTypes) {
-    if (!actions?.length || !mediaTypes?.length) return "Argumen tidak valid.";
-    const translations = {
+function generateInstruction({
+    actions = ["send"],
+    types = ["text"],
+    used,
+    example,
+    notes,
+    flags
+} = {}) {
+    const actionsList = {
+        send: "Kirim",
+        reply: "Balas"
+    };
+    const mediaTypes = {
         audio: "audio",
         document: "dokumen",
         image: "gambar",
@@ -72,36 +77,29 @@ function generateInstruction(actions, mediaTypes) {
         video: "video",
         viewOnce: "sekali lihat"
     };
-    const list = mediaTypes.map(type => translations[type]);
-    const mediaTypesList = list.length > 1 ? `${list.slice(0, -1).join(", ")} atau ${list.at(-1)}` : list[0];
-    const actionTranslations = {
-        send: "Kirim",
-        reply: "Balas"
-    };
-    const actionList = actions.map(action => actionTranslations[action]).join(actions.length > 1 ? "/" : "");
-    return info(`${actionList} ${mediaTypesList}.`);
-}
-
-function generatesFlagInfo(flags) {
-    if (!flags || typeof flags !== "object") return "Flag tidak valid.";
-    return "Flag:\n" +
-        Object.entries(flags).map(([flag, description]) => `- ${inlineCode(flag)}: ${description}`).join("\n");
-}
-
-function generateNotes(notes) {
-    if (!notes?.length) return "Catatan tidak valid.";
-    return "Catatan:\n" +
-        notes.map(note => `- ${note}`).join("\n");
+    const joinList = (items) => items.length > 1 ? `${items.slice(0, -1).join(", ")} atau ${items.at(-1)}` : items[0];
+    const action = actions.map(key => actionsList[key]).join("/");
+    const type = joinList(types.map(key => mediaTypes[key]));
+    const flagLines = Object.entries(flags || {}).map(([flag, description]) => `- ${inlineCode(flag)}: ${description}`);
+    const noteLines = (notes || []).map(note => `- ${note}`);
+    return [
+        info(`${action} ${type}.`),
+        example && used && 
+        `Contoh: ${inlineCode(`${used.prefix + used.command} ${example}`)}`,
+        noteLines.length && 
+        `Catatan:\n` +
+        noteLines.join("\n"),
+        flagLines.length && 
+        `Flag:\n` +
+        flagLines.join("\n")
+    ].filter(Boolean).join("\n");
 }
 
 module.exports = {
     bold,
     convertMsToDuration,
     formatSize,
-    generateCmdExample,
     generateInstruction,
-    generatesFlagInfo,
-    generateNotes,
     info,
     inlineCode,
     italic,

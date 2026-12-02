@@ -6,7 +6,7 @@ module.exports = [{
         ticket: true
     },
     code: async (ctx) => {
-        if (!ctx.isMedia(["image"])) return await ctx.reply(ctx.format.generateInstruction(["send", "reply"], ["image"]));
+        if (!await ctx.requireMedia(["image"])) return;
         const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
         const result = ctx.api.createUrl("delirius", "/ia/upscale", {
             url: uploadUrl
@@ -27,7 +27,7 @@ module.exports = [{
         premium: true
     },
     code: async (ctx) => {
-        if (!ctx.isMedia(["video"])) return await ctx.reply(ctx.format.generateInstruction(["send", "reply"], ["video"]));
+        if (!await ctx.requireMedia(["video"])) return;
         const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
         const apiUrl = ctx.api.createUrl("nexray", "/tools/v1/hdvideo", {
             url: uploadUrl

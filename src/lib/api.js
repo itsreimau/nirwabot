@@ -13,7 +13,7 @@ const APIs = {
         baseURL: "https://api.omegatech.app"
     },
     varhad: {
-        baseURL: "https://v2.api-varhad.my.id"
+        baseURL: "https://api.varhad.me"
     },
     siputzx: {
         baseURL: "https://api.siputzx.my.id"

@@ -16,16 +16,13 @@ module.exports = [{
         const target = await resolveTarget(ctx);
         const daysAmount = Number(ctx.args[target.source === "text_group" ? 1 : 0]);
         if (!target.id || isNaN(daysAmount) || daysAmount < 0)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "1234567890 8 -s")}\n` +
-                `${ctx.format.generateNotes([
-                    "Gunakan di grup untuk otomatis menyewakan grup ini."
-                ])}\n` +
-                ctx.format.generatesFlagInfo({
+            return await ctx.usage({
+                example: "1234567890 8 -s",
+                notes: ["Gunakan di grup untuk otomatis menyewakan grup ini."],
+                flags: {
                     "-s": "Diam, tanpa notifikasi ke owner grup"
-                })
-            );
+                }
+            });
         if (!await ctx.group(target.id)) return await ctx.reply(ctx.format.info("Grup tidak valid / bot tidak ada di sana."));
 
         const flag = ctx.flag({
@@ -75,16 +72,13 @@ module.exports = [{
     code: async (ctx) => {
         const target = await resolveTarget(ctx);
         if (!target.id)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "1234567890 -s")}\n` +
-                `${ctx.format.generateNotes([
-                    "Gunakan di grup untuk otomatis menghapus sewa grup ini."
-                ])}\n` +
-                ctx.format.generatesFlagInfo({
+            return await ctx.usage({
+                example: "1234567890 -s",
+                notes: ["Gunakan di grup untuk otomatis menghapus sewa grup ini."],
+                flags: {
                     "-s": "Diam, tanpa notifikasi ke owner grup"
-                })
-            );
+                }
+            });
         if (!await ctx.group(target.id)) return await ctx.reply(ctx.format.info("Grup tidak valid / bot tidak ada di sana."));
 
         const targetDb = ctx.getDb("groups", target.id);

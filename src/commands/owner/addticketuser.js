@@ -11,16 +11,12 @@ module.exports = {
         const target = await ctx.target();
         const ticketAmount = Number(ctx.args[target.source === "quoted" ? 0 : 1]);
         if (!target.id || !ticketAmount)
-            return await ctx.reply({
-                text: `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                    `${ctx.format.generateCmdExample(ctx.used, "@6281234567891 3 -s")}\n` +
-                    `${ctx.format.generateNotes([
-                        "Balas/quote pesan target."
-                    ])}\n` +
-                    ctx.format.generatesFlagInfo({
-                        "-s": "Diam, tanpa notifikasi"
-                    }),
-                mentions: ["6281234567891@s.whatsapp.net"]
+            return await ctx.usage({
+                example: "@6281234567891 3 -s",
+                notes: ["Balas/quote pesan target."],
+                flags: {
+                    "-s": "Diam, tanpa notifikasi"
+                }
             });
         const targetDb = ctx.getDb("users", target.id);
         const maxTicket = targetDb.premium ? config.system.maxTicketPremium : config.system.maxTicket;

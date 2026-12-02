@@ -9,23 +9,19 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        const url = ctx.args[0] || ctx.helper.extractUrlFromText(ctx.quoted?.body);
-        if (!url)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "https://www.instagram.com/p/DVKVfnVjyep")
-            );
-        if (!ctx.helper.isUrl(url)) return await ctx.reply(ctx.format.info(config.msg.invalidUrl));
-
+        const url = await ctx.requireUrl("https://www.instagram.com/p/DVKVfnVjyep");
+        if (!url) return;
         const apiUrl = ctx.api.createUrl("delirius", "/download/instagram", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data.data;
-        const album = result.map(res => ({
+        const items = (await ctx.request.get(apiUrl)).data?.data;
+        if (!Array.isArray(items) || !items.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
+        const album = items.filter(res => res?.type && res?.url).map(res => ({
             [res.type]: {
                 url: res.url
             }
         }));
+        if (!album.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
         await ctx.reply({
             album,
             caption: `❖ ${ctx.format.bold("URL")}: ${url}`

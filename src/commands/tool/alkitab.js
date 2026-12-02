@@ -9,13 +9,12 @@ module.exports = {
     code: async (ctx) => {
         const [passage, number] = ctx.args;
         if (!passage && !number)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "ibr 9:27")}\n` +
-                ctx.format.generateNotes([
+            return await ctx.usage({
+                example: "ibr 9:27",
+                notes: [
                     `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
-                ])
-            );
+                ]
+            });
         if (passage?.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "alkitab"));
 
         const apiUrl = ctx.api.createUrl("https://api-alkitab.vercel.app", "/api/passage", {

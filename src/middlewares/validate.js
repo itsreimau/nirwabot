@@ -1,6 +1,5 @@
 const { Cooldown } = require("../lib");
 const config = require("../runtime/config");
-const moment = require("moment-timezone");
 
 module.exports = (bot) => {
     bot.use(async (ctx, next) => {
@@ -39,7 +38,7 @@ module.exports = (bot) => {
         if (perms.owner && !isOwner) return deny("owner", config.msg.owner, "👑");
         if (perms.group && isPrivate) return deny("group", config.msg.group, "👥");
         if (perms.private && isGroup) return deny("private", config.msg.private, "📩");
-        if (perms.admin && isGroup && !isAdmin && !isOwner) return deny("admin", config.msg.admin, "🛡️");
+        if (perms.admin && isGroup && !isOwner && !isAdmin) return deny("admin", config.msg.admin, "🛡️");
         if (perms.botAdmin && isGroup && !await ctx.group(ctx.id, !config.system.selfReply).isBotAdmin()) return deny("botAdmin", config.msg.botAdmin, "🤖");
         if (perms.premium && !senderDb.premium && !isOwner)
             return deny("premium", config.msg.premium, "💎", [{
@@ -84,11 +83,8 @@ module.exports = (bot) => {
                 text: "Hubungi Owner",
                 id: `${ctx.used.prefix}owner`
             }]);
-        if (groupDb?.option?.gamerestrict && isGroup && !isOwner && !isAdmin && command?.category === "game") return deny("gamerestrict", config.msg.gamerestrict, "🎮");
-        if (config.system.unavailableAtNight && !isOwner && !senderDb.premium) {
-            const hour = moment().tz(config.system.timeZone).hour();
-            if (hour >= 0 && hour < 6) return deny("unavailableAtNight", config.msg.unavailableAtNight, "😴");
-        }
+        if (groupDb?.option?.gamerestrict && isGroup && !isOwner && command?.category === "game" && !isAdmin) return deny("gamerestrict", config.msg.gamerestrict, "🎮");
+        if (ctx.helper.isNightRestricted(isOwner, senderDb.premium)) return deny("unavailableAtNight", config.msg.unavailableAtNight, "😴");
         if (new Cooldown(ctx, config.system.cooldown).onCooldown && !isOwner && !senderDb.premium) return deny("cooldown", config.msg.cooldown, "💤");
         if (perms.ticket && config.system.useTicket && !isOwner) {
             if (senderDb.ticket >= 1) {

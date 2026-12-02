@@ -10,16 +10,14 @@ module.exports = {
         group: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "antilink")}\n` +
-                ctx.format.generateNotes([
-                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`,
-                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} status`)} untuk status`
-                ])
-            );
+        const input = await ctx.requireText("antilink", {
+            allowQuoted: false,
+            notes: [
+                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`,
+                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} status`)} untuk status`
+            ]
+        });
+        if (!input) return;
         if (input.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "setoption"));
         if (input.toLowerCase() === "status") return await ctx.reply(validOptions.map(opt => `❖ ${ctx.format.ucwords(opt)}: ${ctx.db.group.option[opt] ? "Aktif" : "Nonaktif"}`).join("\n"));
 

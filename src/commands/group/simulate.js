@@ -9,15 +9,11 @@ module.exports = {
         group: true
     },
     code: async (ctx) => {
-        const input = ctx.text;
-        if (!input)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                `${ctx.format.generateCmdExample(ctx.used, "join")}\n` +
-                ctx.format.generateNotes([
-                    `Gunakan: ${ctx.format.inlineCode("leave")} untuk simulasi keluar`
-                ])
-            );
+        const input = await ctx.requireText("join", {
+            allowQuoted: false,
+            notes: [`Gunakan: ${ctx.format.inlineCode("leave")} untuk simulasi keluar`]
+        });
+        if (!input) return;
 
         const welcome = {
             id: ctx.id,

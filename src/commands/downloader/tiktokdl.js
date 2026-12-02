@@ -9,27 +9,22 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        const url = ctx.args[0] || ctx.helper.extractUrlFromText(ctx.quoted?.body);
-        if (!url)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "https://www.tiktok.com/@netflixanime/video/7596931111805078805")
-            );
-        if (!ctx.helper.isUrl(url)) return await ctx.reply(ctx.format.info(config.msg.invalidUrl));
-
+        const url = await ctx.requireUrl("https://www.tiktok.com/@netflixanime/video/7596931111805078805");
+        if (!url) return;
         const apiUrl = ctx.api.createUrl("delirius", "/download/tiktok", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data.data.meta.media[0];
+        const result = (await ctx.request.get(apiUrl)).data?.data?.meta?.media?.[0];
+        if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
         const caption = `❖ ${ctx.format.bold("URL")}: ${url}`;
-        if (result.type === "video")
+        if (result.type === "video" && result.org)
             await ctx.reply({
                 video: {
                     url: result.org
                 },
                 caption
             });
-        else
+        else if (Array.isArray(result.images) && result.images.length)
             await ctx.reply({
                 album: result.images.map(res => ({
                     image: {
@@ -38,5 +33,7 @@ module.exports = {
                 })),
                 caption
             });
+        else
+            await ctx.reply(ctx.format.info(config.msg.notFound));
     }
 };

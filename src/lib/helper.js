@@ -3,6 +3,7 @@ const config = require("../runtime/config");
 const logger = require("../utils/logger");
 const util = require("node:util");
 const didYouMean = require("didyoumean");
+const moment = require("moment-timezone");
 
 const checkOwner = (jid, owner, fromMe) => (Baileys.isLidUser(jid) || Baileys.isPnUser(jid)) && (fromMe || owner.some(o => Baileys.areJidsSameUser(o, jid)));
 const extractUrlFromText = (text) => text ? (Baileys.extractUrlFromText(text) || null) : null;
@@ -10,7 +11,36 @@ const getBaileysVersion = () => require("../../package.json").dependencies.baile
 const getId = (jid) => Baileys.jidDecode(jid)?.user || jid;
 const getPushName = (jid, db) => Baileys.isLidUser(jid) ? (getDb(db.getCollection("users"), jid)?.pushName || "Unknown") : "Unknown";
 const getRandomElement = (array) => Array.isArray(array) && array.length ? array[Math.floor(Math.random() * array.length)] : null;
-const isUrl = (url) => url ? /(https?:\/\/[^\s]+)/g.test(url) : false;
+const isUrl = (url) => typeof url === "string" && /https?:\/\/[^\s]+/i.test(url);
+
+function getTimeInfo() {
+    const m = moment(new Date()).tz(config.system.timeZone);
+    return {
+        yearMonth: m.format("YYYY-MM"),
+        hour: m.hour()
+    };
+}
+
+function isNightRestricted(isOwner, isPremium) {
+    if (!config.system.unavailableAtNight || isOwner || isPremium) return false;
+    const {
+        hour
+    } = getTimeInfo();
+    return hour >= 0 && hour < 6;
+}
+
+function isModeAllowed(mode, {
+    isOwner,
+    isPremium,
+    isGroup,
+    isPrivate
+}) {
+    if (mode === "premium" && !isOwner && !isPremium) return false;
+    if (mode === "group" && isPrivate && !isOwner && !isPremium) return false;
+    if (mode === "private" && isGroup && !isOwner && !isPremium) return false;
+    if (mode === "self" && !isOwner) return false;
+    return true;
+}
 
 function calculateDelays(totalTargets) {
     if (!totalTargets || totalTargets <= 0) return null;
@@ -92,7 +122,7 @@ function getMessageType(message) {
 function getReportOwners() {
     const owners = config.owner.report ? [config.owner.id] : [];
     config.owner.co?.forEach(co => co.report && owners.push(co.id));
-    return owners.map(o => o.find(Baileys.isLidUser) || o.find(Baileys.isPnUser));
+    return owners.map(owner => owner.find(Baileys.isLidUser) || owner.find(Baileys.isPnUser)).filter(Boolean);
 }
 
 async function reportError(ctx, error, useAxios = false, silent = false) {
@@ -129,7 +159,7 @@ async function reportError(ctx, error, useAxios = false, silent = false) {
             }
         }
     }
-    await ctx.reply(ctx.format.info(useAxios && error.status !== 200 ? config.msg.notFound : config.msg.error));
+    await ctx.reply(ctx.format.info(useAxios && error?.response?.status && error.response.status !== 200 ? config.msg.notFound : config.msg.error));
 }
 
 function parseCommand(prefix, body) {
@@ -180,6 +210,9 @@ module.exports = {
     getPushName,
     getRandomElement,
     getReportOwners,
+    getTimeInfo,
+    isModeAllowed,
+    isNightRestricted,
     reportError,
     isUrl,
     parseCommand

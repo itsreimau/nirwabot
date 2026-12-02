@@ -7,7 +7,7 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        if (!ctx.isMedia(["audio", "document", "image", "sticker", "video"])) return await ctx.reply(ctx.format.generateInstruction(["send", "reply"], ["audio", "document", "image", "sticker", "video"]));
+        if (!await ctx.requireMedia(["audio", "document", "image", "sticker", "video"])) return;
         const result = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
         await ctx.reply({
             text: `❖ ${ctx.format.bold("URL")}: ${result}`,

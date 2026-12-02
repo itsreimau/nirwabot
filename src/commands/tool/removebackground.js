@@ -7,7 +7,7 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        if (!ctx.isMedia(["image"])) return await ctx.reply(ctx.format.generateInstruction(["send", "reply"], ["image"]));
+        if (!await ctx.requireMedia(["image"])) return;
         const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
         const result = ctx.api.createUrl("nexray", "/tools/removebg", {
             url: uploadUrl

@@ -9,14 +9,8 @@ module.exports = {
         ticket: true
     },
     code: async (ctx) => {
-        const url = ctx.args[0] || ctx.helper.extractUrlFromText(ctx.quoted?.body);
-        if (!url)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "https://itsreimau.is-a.dev")
-            );
-        if (!ctx.helper.isUrl(url)) return await ctx.reply(ctx.format.info(config.msg.invalidUrl));
-
+        const url = await ctx.requireUrl("https://itsreimau.is-a.dev");
+        if (!url) return;
         const response = await ctx.request.get(url, {
             responseType: "arraybuffer",
             validateStatus: () => true

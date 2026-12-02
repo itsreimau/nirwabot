@@ -10,10 +10,9 @@ module.exports = {
     code: async (ctx) => {
         const input = Number(ctx.args[0]);
         if (isNaN(input) || input < 1)
-            return await ctx.reply(
-                `${ctx.format.generateInstruction(["send"], ["text"])}\n` +
-                ctx.format.generateCmdExample(ctx.used, "8")
-            );
+            return await ctx.usage({
+                example: "8"
+            });
 
         const groupDb = ctx.db.group;
         groupDb.maxwarnings = input;

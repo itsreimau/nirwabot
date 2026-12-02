@@ -5,6 +5,6 @@ module.exports = {
     aliases: ["botgc", "gcbot"],
     category: "information",
     code: async (ctx) => {
-        await ctx.reply(config.bot.groupLink);
+        await ctx.reply(config.bot.groupLink || ctx.format.info(config.msg.notFound));
     }
 };

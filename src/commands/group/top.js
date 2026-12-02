@@ -1,5 +1,4 @@
 const config = require("../../runtime/config");
-const moment = require("moment-timezone");
 
 class TopHandler {
     constructor(option) {
@@ -9,11 +8,14 @@ class TopHandler {
     }
 
     async handle(ctx) {
+        if (ctx.bot.flushActivity) ctx.bot.flushActivity();
         const currentMembers = await ctx.group().members();
-        const currentMemberIds = currentMembers.map(m => m.id);
+        const currentMemberIds = (currentMembers || []).map(m => m.id);
         const groupDb = ctx.db.group;
-        let members = groupDb.members;
-        const currentMonth = moment().tz(config.system.timeZone).format("YYYY-MM");
+        let members = groupDb.members || [];
+        const {
+            yearMonth: currentMonth
+        } = ctx.helper.getTimeInfo();
         if (groupDb.lastTopResetMonth && groupDb.lastTopResetMonth !== currentMonth) {
             groupDb.members = members.map(member => ({
                 ...member,
