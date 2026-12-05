@@ -12,7 +12,6 @@ module.exports = {
             ai: "Artificial Intelligence",
             converter: "Converter",
             downloader: "Downloader",
-            game: "Game",
             group: "Group",
             maker: "Maker",
             profile: "Profile",
@@ -40,7 +39,6 @@ module.exports = {
             let format = "";
             if (perms.group) format += "Ⓖ";
             if (perms.owner) format += "Ⓞ";
-            if (perms.ticket) format += `Ⓣ`;
             if (perms.premium) format += "Ⓟ";
             if (perms.private) format += "ⓟ";
             return format;
@@ -61,7 +59,7 @@ module.exports = {
                 });
                 text += "╰┈┈┈┈┈┈\n\n";
             }
-            text += `Ⓖ = grup | Ⓞ = owner | Ⓣ = tiket | Ⓟ = premium | ⓟ = private\n`;
+            text += `Ⓖ = grup | Ⓞ = owner | Ⓟ = premium | ⓟ = private\n`;
 
             const thumbnail = await ctx.helper.getJpegThumbnail(config.bot.thumbnail);
             await ctx.reply({
@@ -83,12 +81,9 @@ module.exports = {
             });
         } else {
             const senderDb = ctx.db.user;
-            const maxTicket = (ctx.sender.isOwner() || senderDb.premium) ? config.system.maxTicketPremium : config.system.maxTicket;
             const text = `✦ — Halo, @${ctx.getId(ctx.sender.jid)}! Saya ${config.bot.name} milik ${config.owner.name}.\n` +
                 "\n" +
                 `❖ ${ctx.format.bold("Status")}: ${ctx.sender.isOwner() ? "Owner" : (senderDb.premium ? `Premium (${senderDb.premiumExpiration ? `${ctx.format.convertMsToDuration(senderDb.premiumExpiration - Date.now(), ["hari", "jam"])} lagi` : "Selamanya"})` : "Freemium")}\n` +
-                `❖ ${ctx.format.bold("Tiket")}: ${senderDb.ticket}/${maxTicket}\n` +
-                `❖ ${ctx.format.bold("Skor")}: ${senderDb.score}\n` +
                 "\n" +
                 `❖ ${ctx.format.bold("Mode")}: ${ctx.format.ucwords(ctx.db.bot.mode)}\n` +
                 `❖ ${ctx.format.bold("Uptime")}: ${ctx.format.convertMsToDuration(Date.now() - ctx.me.readyAt)}\n` +

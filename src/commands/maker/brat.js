@@ -5,9 +5,6 @@ module.exports = [{
     aliases: ["br"],
     category: "maker",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("get in the fucking robot, shinji!");
         if (!input) return;
@@ -29,9 +26,6 @@ module.exports = [{
     aliases: ["brv", "bratvid", "bratvideo"],
     category: "maker",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("get in the fucking robot, shinji!");
         if (!input) return;

@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["pin"],
     category: "tool",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("rei ayanami", {
             allowQuoted: false

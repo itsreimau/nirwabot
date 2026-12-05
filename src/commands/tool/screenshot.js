@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["ss"],
     category: "tool",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://itsreimau.is-a.dev");
         if (!url) return;

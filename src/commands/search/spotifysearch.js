@@ -5,9 +5,6 @@ module.exports = {
     aliases: ["spotify", "spotifys"],
     category: "search",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("one last kiss - hikaru utada", {
             allowQuoted: false

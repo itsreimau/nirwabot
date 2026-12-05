@@ -53,13 +53,10 @@ const bot = new Client({
         defaults: {
             users: {
                 pushName: "Unknown",
-                ticket: 3,
-                score: 0,
                 premium: false,
                 premiumExpiration: null,
                 banned: false,
                 afk: {},
-                lastClaim: 0,
                 sessionId: {},
                 lastSentMsg: {},
                 botGroupMembership: {},

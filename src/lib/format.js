@@ -84,12 +84,12 @@ function generateInstruction({
     const noteLines = (notes || []).map(note => `- ${note}`);
     return [
         info(`${action} ${type}.`),
-        example && used && 
+        example && used &&
         `Contoh: ${inlineCode(`${used.prefix + used.command} ${example}`)}`,
-        noteLines.length && 
+        noteLines.length &&
         `Catatan:\n` +
         noteLines.join("\n"),
-        flagLines.length && 
+        flagLines.length &&
         `Flag:\n` +
         flagLines.join("\n")
     ].filter(Boolean).join("\n");

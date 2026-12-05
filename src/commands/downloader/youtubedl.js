@@ -12,9 +12,6 @@ module.exports = [{
     aliases: ["yta", "ytaudio", "ytmp3"],
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const flag = ctx.flag({
             document: {
@@ -54,9 +51,6 @@ module.exports = [{
     aliases: ["ytmp4", "ytv", "ytvideo"],
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const flag = ctx.flag({
             document: {

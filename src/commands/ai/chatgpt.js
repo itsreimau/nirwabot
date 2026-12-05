@@ -4,9 +4,6 @@ module.exports = {
     name: "chatgpt",
     aliases: ["ai", "gpt"],
     category: "ai",
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("apa itu evangelion?", {
             notes: [

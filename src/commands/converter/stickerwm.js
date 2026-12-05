@@ -4,9 +4,6 @@ module.exports = {
     name: "stickerwm",
     aliases: ["take", "swm", "stikerwm"],
     category: "converter",
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = ctx.text;
         if (!input)

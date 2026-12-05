@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["toimg", "topng"],
     category: "converter",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         if (!await ctx.requireMedia(["sticker"], ["quoted"])) return;
         const buffer = await ctx.quoted.msg.media.download();

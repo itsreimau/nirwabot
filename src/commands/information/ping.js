@@ -6,6 +6,6 @@ module.exports = {
         const start = process.hrtime.bigint();
         const pongMsg = await ctx.reply(ctx.format.info("Pong!"));
         const elapsedMs = Number(process.hrtime.bigint() - start) / 1e6;
-        await ctx.edit(ctx.format.info(`Pong! ${elapsedMs.toFixed(2)} ms`), pongMsg.key);
+        await ctx.edit(ctx.format.info(`Pong! ${ctx.format.convertMsToDuration(elapsedMs, ["milidetik"])}`), pongMsg.key);
     }
 };

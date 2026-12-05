@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["quran"],
     category: "tool",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const [surat, ayat] = ctx.args;
         if (!surat && !ayat)

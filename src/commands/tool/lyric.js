@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["lirik"],
     category: "tool",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("one last kiss - hikaru utada", {
             allowQuoted: false

@@ -4,15 +4,12 @@ module.exports = {
     name: "sticker",
     aliases: ["s", "stiker"],
     category: "converter",
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const flag = ctx.flag({
             audio: {
                 type: "string",
                 short: "a",
-                default: null
+                default: ""
             }
         });
         if (!ctx.isMedia(["image", "video"]))

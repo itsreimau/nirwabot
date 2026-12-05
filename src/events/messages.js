@@ -52,7 +52,7 @@ function recordGroupMessage(groupJid, senderJid, pushName, currentMonth) {
     }
     const prev = groupEntry.users.get(senderJid) || {
         count: 0,
-        pushName: null
+        pushName: "Unknown"
     };
     groupEntry.users.set(senderJid, {
         count: prev.count + 1,

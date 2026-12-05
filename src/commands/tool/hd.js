@@ -2,9 +2,6 @@ module.exports = [{
     name: "hd",
     category: "tool",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         if (!await ctx.requireMedia(["image"])) return;
         const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
@@ -23,7 +20,6 @@ module.exports = [{
     category: "tool",
     useAxios: true,
     permissions: {
-        ticket: true,
         premium: true
     },
     code: async (ctx) => {

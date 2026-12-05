@@ -4,7 +4,6 @@ module.exports = {
     category: "tool",
     useAxios: true,
     permissions: {
-        ticket: true,
         premium: true
     },
     code: async (ctx) => {

@@ -5,9 +5,6 @@ module.exports = {
     aliases: ["facebook", "fb", "fbdl"],
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://www.facebook.com/reel/2796711250580249");
         if (!url) return;

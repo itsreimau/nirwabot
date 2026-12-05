@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["tiktoks", "ttsearch"],
     category: "search",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("evangelion", {
             allowQuoted: false

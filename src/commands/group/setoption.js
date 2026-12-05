@@ -1,4 +1,4 @@
-const validOptions = ["antiaudio", "antidocument", "antiimage", "antisticker", "antivideo", "antigcsw", "antilink", "antispam", "antitagsw", "antitoxic", "autokick", "gamerestrict", "welcome"];
+const validOptions = ["antiaudio", "antidocument", "antiimage", "antisticker", "antivideo", "antigcsw", "antilink", "antispam", "antitagsw", "antitoxic", "autokick", "welcome"];
 
 module.exports = {
     name: "setoption",

@@ -24,7 +24,6 @@ module.exports = {
     aliases: ["telegramsticker", "telesticker", "telestickerdl"],
     category: "downloader",
     permissions: {
-        ticket: true,
         premium: true
     },
     code: async (ctx) => {

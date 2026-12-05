@@ -66,7 +66,6 @@ async function get(ctx, type) {
                     "antitagsw (Anti Tag SW)",
                     "antitoxic (Anti toxic, seperti bahasa kasar)",
                     `autokick (Dikeluarkan secara otomatis, jika ada yang melanggar salah satu opsi ${ctx.format.inlineCode("anti...")})`,
-                    "gamerestrict (Anggota dilarang bermain game)",
                     "welcome (Sambutan member)"
                 ];
                 text = createList(data, (list) => `❖ ${list}`);

@@ -1,8 +1,13 @@
 const { Cooldown } = require("../lib");
 const config = require("../runtime/config");
 
+const day = 24 * 60 * 60 * 1000;
+
 module.exports = (bot) => {
     bot.use(async (ctx, next) => {
+        const {
+            system
+        } = config;
         const isGroup = ctx.isGroup();
         const isPrivate = ctx.isPrivate();
         const isOwner = ctx.sender.isOwner();
@@ -10,50 +15,62 @@ module.exports = (bot) => {
 
         const senderDb = ctx.db.user;
         const groupDb = ctx.db.group;
+        const isPremium = Boolean(senderDb.premium);
+        const isPrivileged = isOwner || isPremium;
 
-        const command = [...ctx.bot.cmd.values()].find(c => [c.name, ...(c?.aliases || [])].includes(ctx.used.command));
+        const command = [...ctx.bot.cmd.values()].find(c => [c.name, ...(c.aliases || [])].includes(ctx.used.command));
         if (!command) return;
         const perms = command.permissions || {};
 
-        const deny = async (key, msg, reaction, buttons) => {
-            const now = Date.now();
-            const lastSent = senderDb.lastSentMsg?.[key] || 0;
-            if (!lastSent || (now - lastSent) > (24 * 60 * 60 * 1000)) {
-                if (config.system.autoTypingOnCmd) await ctx.simulateTyping();
-                senderDb.lastSentMsg[key] = now;
-                senderDb.save();
-                return await ctx.reply({
-                    text: ctx.format.info(`${msg} (berikutnya: reaksi ${ctx.format.inlineCode(reaction)})`),
-                    buttons
-                });
+        const prefix = ctx.used.prefix;
+        const buttons = {
+            owner: {
+                text: "Hubungi Owner",
+                id: `${prefix}owner`
+            },
+            premium: {
+                text: "Harga Premium",
+                id: `${prefix}price`
+            },
+            sewa: {
+                text: "Harga Sewa",
+                id: `${prefix}price`
+            },
+            botGroup: {
+                text: "Grup Bot",
+                id: `${prefix}botgroup`
             }
-            return await ctx.replyReact(reaction);
         };
 
-        if (senderDb.banned && ctx.used.command !== "owner")
-            return deny("banned", config.msg.banned, "🚫", [{
-                text: "Hubungi Owner",
-                id: `${ctx.used.prefix}owner`
-            }]);
+        const deny = async (key, msg, reaction, btns) => {
+            const now = Date.now();
+            const lastSent = senderDb.lastSentMsg?.[key] || 0;
+            if (lastSent && (now - lastSent) <= day) return await ctx.replyReact(reaction);
+
+            if (system.autoTypingOnCmd) await ctx.simulateTyping();
+            senderDb.lastSentMsg[key] = now;
+            senderDb.save();
+            return await ctx.reply({
+                text: ctx.format.info(`${msg} (berikutnya: reaksi ${ctx.format.inlineCode(reaction)})`),
+                buttons: btns
+            });
+        };
+
+        if (senderDb.banned && ctx.used.command !== "owner") return deny("banned", config.msg.banned, "🚫", [buttons.owner]);
         if (perms.owner && !isOwner) return deny("owner", config.msg.owner, "👑");
         if (perms.group && isPrivate) return deny("group", config.msg.group, "👥");
         if (perms.private && isGroup) return deny("private", config.msg.private, "📩");
         if (perms.admin && isGroup && !isOwner && !isAdmin) return deny("admin", config.msg.admin, "🛡️");
-        if (perms.botAdmin && isGroup && !await ctx.group(ctx.id, !config.system.selfReply).isBotAdmin()) return deny("botAdmin", config.msg.botAdmin, "🤖");
-        if (perms.premium && !senderDb.premium && !isOwner)
-            return deny("premium", config.msg.premium, "💎", [{
-                text: "Harga Premium",
-                id: `${ctx.used.prefix}price`
-            }, {
-                text: "Hubungi Owner",
-                id: `${ctx.used.prefix}owner`
-            }]);
-        if (perms.restrict && config.system.restrict) return deny("restrict", config.msg.restrict, "🚫");
-        if (config.system.requireBotGroupMembership && !isOwner && !senderDb.premium && ctx.used.command !== "botgroup" && config.bot.groupJid) {
+        if (perms.botAdmin && isGroup && !await ctx.group(ctx.id, !system.selfReply).isBotAdmin()) return deny("botAdmin", config.msg.botAdmin, "🤖");
+        if (perms.premium && !isPrivileged) return deny("premium", config.msg.premium, "💎", [buttons.premium, buttons.owner]);
+        if (perms.restrict && system.restrict) return deny("restrict", config.msg.restrict, "🚫");
+
+        if (system.requireBotGroupMembership && !isPrivileged && ctx.used.command !== "botgroup" && config.bot.groupJid) {
             const now = Date.now();
-            const cooldown = senderDb.botGroupMembership?.isMember ? 24 * 60 * 60 * 1000 : 2 * 60 * 1000;
-            let isMember = senderDb.botGroupMembership?.isMember || false;
-            if (now - (senderDb.botGroupMembership?.timestamp || 0) > cooldown) {
+            const membership = senderDb.botGroupMembership || {};
+            const ttl = membership.isMember ? day : 2 * 60 * 1000;
+            let isMember = Boolean(membership.isMember);
+            if (now - (membership.timestamp || 0) > ttl) {
                 isMember = await ctx.group(config.bot.groupJid).isMemberExist(ctx.sender.jid);
                 senderDb.botGroupMembership = {
                     isMember,
@@ -61,44 +78,16 @@ module.exports = (bot) => {
                 };
                 senderDb.save();
             }
-            if (!isMember)
-                return deny("requireBotGroupMembership", config.msg.botGroupMembership, "🚫", [{
-                    text: "Grup Bot",
-                    id: `${ctx.used.prefix}botgroup`
-                }]);
-        }
-        if (config.system.requireGroupSewa && isGroup && !isOwner && !["price", "owner"].includes(ctx.used.command) && !groupDb.sewa)
-            return deny("requireGroupSewa", config.msg.groupSewa, "🔒", [{
-                text: "Harga Sewa",
-                id: `${ctx.used.prefix}price`
-            }, {
-                text: "Hubungi Owner",
-                id: `${ctx.used.prefix}owner`
-            }]);
-        if (config.system.privatePremiumOnly && isPrivate && !isOwner && !senderDb.premium && !["price", "owner"].includes(ctx.used.command))
-            return deny("privatePremiumOnly", config.msg.privatePremiumOnly, "💎", [{
-                text: "Harga Premium",
-                id: `${ctx.used.prefix}price`
-            }, {
-                text: "Hubungi Owner",
-                id: `${ctx.used.prefix}owner`
-            }]);
-        if (groupDb?.option?.gamerestrict && isGroup && !isOwner && command?.category === "game" && !isAdmin) return deny("gamerestrict", config.msg.gamerestrict, "🎮");
-        if (ctx.helper.isNightRestricted(isOwner, senderDb.premium)) return deny("unavailableAtNight", config.msg.unavailableAtNight, "😴");
-        if (new Cooldown(ctx, config.system.cooldown).onCooldown && !isOwner && !senderDb.premium) return deny("cooldown", config.msg.cooldown, "💤");
-        if (perms.ticket && config.system.useTicket && !isOwner) {
-            if (senderDb.ticket >= 1) {
-                senderDb.ticket -= 1;
-                senderDb.save();
-            } else {
-                return deny("ticket", config.msg.ticket, "🎟️", [{
-                    text: "Tukar Skor",
-                    id: `${ctx.used.prefix}exchange`
-                }]);
-            }
+            if (!isMember) return deny("requireBotGroupMembership", config.msg.botGroupMembership, "🚫", [buttons.botGroup]);
         }
 
-        if (config.system.autoTypingOnCmd) await ctx.simulateTyping();
+        const isInfoCommand = ["price", "owner"].includes(ctx.used.command);
+        if (system.requireGroupSewa && isGroup && !isOwner && !isInfoCommand && !groupDb.sewa) return deny("requireGroupSewa", config.msg.groupSewa, "🔒", [buttons.sewa, buttons.owner]);
+        if (system.privatePremiumOnly && isPrivate && !isPrivileged && !isInfoCommand) return deny("privatePremiumOnly", config.msg.privatePremiumOnly, "💎", [buttons.premium, buttons.owner]);
+        if (ctx.helper.isNightRestricted(isOwner, senderDb.premium)) return deny("unavailableAtNight", config.msg.unavailableAtNight, "😴");
+        if (!isPrivileged && new Cooldown(ctx, system.cooldown).onCooldown) return deny("cooldown", config.msg.cooldown, "💤");
+
+        if (system.autoTypingOnCmd) await ctx.simulateTyping();
         await next();
     });
 };

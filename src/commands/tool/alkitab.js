@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["bible"],
     category: "tool",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const [passage, number] = ctx.args;
         if (!passage && !number)

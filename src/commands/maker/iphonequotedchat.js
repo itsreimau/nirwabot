@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["iqc"],
     category: "maker",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const input = await ctx.requireText("get in the fucking robot, shinji!");
         if (!input) return;

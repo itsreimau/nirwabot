@@ -5,9 +5,6 @@ module.exports = {
     name: "fetch",
     aliases: ["f", "get"],
     category: "tool",
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://itsreimau.is-a.dev");
         if (!url) return;

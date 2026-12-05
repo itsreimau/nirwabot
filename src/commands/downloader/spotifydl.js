@@ -5,9 +5,6 @@ module.exports = {
     aliases: ["spotidl"],
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const flag = ctx.flag({
             document: {

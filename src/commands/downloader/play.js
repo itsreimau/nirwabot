@@ -4,9 +4,6 @@ module.exports = {
     name: "play",
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const flag = ctx.flag({
             index: {

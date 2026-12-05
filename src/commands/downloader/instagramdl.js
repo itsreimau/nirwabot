@@ -5,9 +5,6 @@ module.exports = {
     aliases: ["ig", "igdl", "instagram"],
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://www.instagram.com/p/DVKVfnVjyep");
         if (!url) return;

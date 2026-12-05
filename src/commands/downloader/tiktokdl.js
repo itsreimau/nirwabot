@@ -5,9 +5,6 @@ module.exports = {
     aliases: ["tiktok", "tt", "ttdl"],
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://www.tiktok.com/@netflixanime/video/7596931111805078805");
         if (!url) return;

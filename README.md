@@ -8,7 +8,7 @@
 
 ## 📖 About
 
-**nirwabot** adalah bot WhatsApp yang dirancang untuk menjadi teman digital serbaguna — mulai dari membuat stiker, menjawab pertanyaan dengan AI, hingga bermain game interaktif. Meskipun disebut _"useless"_, bot ini hadir dengan segudang fitur yang (mungkin) berguna untuk keseharianmu.
+**nirwabot** adalah bot WhatsApp yang dirancang untuk menjadi teman digital serbaguna — mulai dari membuat stiker, menjawab pertanyaan dengan AI, hingga mengunduh media dan mengelola grup. Meskipun disebut _"useless"_, bot ini hadir dengan segudang fitur yang (mungkin) berguna untuk keseharianmu.
 
 ### 🧠 Philosophy of Names
 
@@ -107,8 +107,7 @@ module.exports = {
         owner: false, // Hanya owner?
         premium: false, // Hanya premium?
         private: false, // Hanya private chat?
-        restrict: false, // Mode restriktif?
-        ticket: true // Biaya tiket
+        restrict: false // Mode restriktif?
     },
     code: async (ctx) => {
         await ctx.reply("Hello, World! 👋"); // Kirim pesan

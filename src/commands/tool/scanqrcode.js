@@ -3,9 +3,6 @@ module.exports = {
     aliases: ["scanqr"],
     category: "tool",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         if (!await ctx.requireMedia(["image"])) return;
         const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();

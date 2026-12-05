@@ -5,9 +5,6 @@ module.exports = {
     aliases: ["pindl"],
     category: "downloader",
     useAxios: true,
-    permissions: {
-        ticket: true
-    },
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://id.pinterest.com/pin/843580573994363210");
         if (!url) return;
