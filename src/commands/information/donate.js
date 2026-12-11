@@ -1,4 +1,4 @@
-const config = require("../../../runtime/config");
+const config = require("../../runtime/config");
 
 module.exports = {
     name: "donate",

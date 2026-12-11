@@ -1,4 +1,4 @@
-const config = require("../../../runtime/config");
+const config = require("../../runtime/config");
 
 const usage = {
     example: "https://www.youtube.com/watch?v=0Uhh62MUEic -d",

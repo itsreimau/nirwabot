@@ -1,4 +1,4 @@
-const config = require("../../../runtime/config");
+const config = require("../../runtime/config");
 
 const usage = {
     example: "@6281234567891 -s",

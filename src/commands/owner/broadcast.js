@@ -1,4 +1,4 @@
-const config = require("../../../runtime/config");
+const config = require("../../runtime/config");
 
 const handleBlacklist = async (ctx, botDb, blacklist) => {
     const index = blacklist.indexOf(ctx.id);
