@@ -13,6 +13,21 @@ const getPushName = (jid, db) => Baileys.isLidUser(jid) ? (getDb(db.getCollectio
 const getRandomElement = (array) => Array.isArray(array) && array.length ? array[Math.floor(Math.random() * array.length)] : null;
 const isUrl = (url) => typeof url === "string" && /https?:\/\/[^\s]+/i.test(url);
 
+function applyTemplate(text, vars = {}) {
+    if (!text || typeof text !== "string") return "";
+    let result = text;
+    for (const [key, value] of Object.entries(vars)) {
+        if (value === undefined || value === null) continue;
+        result = result.replace(new RegExp(`%${key}%`, "g"), String(value));
+    }
+    return result;
+}
+
+async function getBroadcastableGroups(core, blacklist = []) {
+    const groups = await core.groupFetchAllParticipating();
+    return Object.values(groups).filter(group => !blacklist.includes(group.id) && !group.announce && !group.isCommunity && !group.isCommunityAnnounce);
+}
+
 function getTimeInfo() {
     const m = moment(new Date()).tz(config.system.timeZone);
     return {
@@ -194,6 +209,7 @@ function parseCommand(prefix, body) {
 }
 
 module.exports = {
+    applyTemplate,
     areJidsSameUser: Baileys.areJidsSameUser,
     calculateDelays,
     calculateDimensions,
@@ -202,6 +218,7 @@ module.exports = {
     didYouMean,
     extractUrlFromText,
     getBaileysVersion,
+    getBroadcastableGroups,
     getBodyFromMsg,
     getDb,
     getId,

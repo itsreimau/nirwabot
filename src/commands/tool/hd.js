@@ -4,9 +4,10 @@ module.exports = [{
     useAxios: true,
     code: async (ctx) => {
         if (!await ctx.requireMedia(["image"])) return;
-        const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
-        const result = ctx.api.createUrl("delirius", "/ia/upscale", {
-            url: uploadUrl
+        const uploadUrl = await ctx.uploadMedia();
+        const result = ctx.api.createUrl("andre", "/api", {
+            endpoint: "hdphoto",
+            imageUrl: uploadUrl
         });
         await ctx.reply({
             image: {
@@ -24,7 +25,7 @@ module.exports = [{
     },
     code: async (ctx) => {
         if (!await ctx.requireMedia(["video"])) return;
-        const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
+        const uploadUrl = await ctx.uploadMedia();
         const apiUrl = ctx.api.createUrl("nexray", "/tools/v1/hdvideo", {
             url: uploadUrl
         });

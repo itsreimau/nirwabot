@@ -9,8 +9,8 @@ module.exports = [{
         const input = await ctx.requireText("get in the fucking robot, shinji!");
         if (!input) return;
         if (input.length > 1000) return await ctx.reply(ctx.format.info("Maks 1000 karakter."));
-        const result = ctx.api.createUrl("delirius", "/canvas/brat", {
-            text: input
+        const result = ctx.api.createUrl("zellrayy", "/maker/brat", {
+            q: input
         });
         await ctx.reply({
             sticker: {
@@ -30,8 +30,8 @@ module.exports = [{
         const input = await ctx.requireText("get in the fucking robot, shinji!");
         if (!input) return;
         if (input.length > 1000) return await ctx.reply(ctx.format.info("Maks 1000 karakter."));
-        const result = ctx.api.createUrl("delirius", "/canvas/bratvideo", {
-            text: input
+        const result = ctx.api.createUrl("zellrayy", "/maker/bratvideo", {
+            q: input
         });
         await ctx.reply({
             sticker: {

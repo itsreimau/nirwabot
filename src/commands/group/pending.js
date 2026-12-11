@@ -14,6 +14,7 @@ module.exports = [{
             await ctx.group().approvePendingMembers(allJids);
             return await ctx.reply(ctx.format.info(`Disetujui semua (${allJids.length}).`));
         }
+
         const target = await ctx.target(["text"]);
         if (!target.id)
             return await ctx.usage({
@@ -42,6 +43,7 @@ module.exports = [{
             await ctx.group().rejectPendingMembers(allJids);
             return await ctx.reply(ctx.format.info(`Ditolak semua (${allJids.length}).`));
         }
+
         const target = await ctx.target(["text"]);
         if (!target.id)
             return await ctx.usage({

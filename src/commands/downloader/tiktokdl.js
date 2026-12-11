@@ -8,16 +8,16 @@ module.exports = {
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://www.tiktok.com/@netflixanime/video/7596931111805078805");
         if (!url) return;
-        const apiUrl = ctx.api.createUrl("delirius", "/download/tiktok", {
+        const apiUrl = ctx.api.createUrl("zellrayy", "/download/tiktok", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data?.data?.meta?.media?.[0];
+        const result = (await ctx.request.get(apiUrl)).data?.result;
         if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
         const caption = `❖ ${ctx.format.bold("URL")}: ${url}`;
-        if (result.type === "video" && result.org)
+        if (!result.images)
             await ctx.reply({
                 video: {
-                    url: result.org
+                    url: result.play
                 },
                 caption
             });

@@ -56,7 +56,6 @@ const bot = new Client({
                 premium: false,
                 premiumExpiration: null,
                 banned: false,
-                afk: {},
                 sessionId: {},
                 lastSentMsg: {},
                 botGroupMembership: {},

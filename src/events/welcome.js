@@ -1,5 +1,3 @@
-const config = require("../runtime/config");
-
 async function WelcomeHandler(bot, welcome, type, isSimulate = false) {
     const groupJid = welcome.id;
     const groupDb = bot.getDb("groups", groupJid);
@@ -15,9 +13,14 @@ async function WelcomeHandler(bot, welcome, type, isSimulate = false) {
     const tag = `@${bot.getId(participantJid)}`;
     const customText = isWelcome ? groupDb.text?.welcome : groupDb.text?.goodbye;
     const metadata = await bot.core.groupMetadata(groupJid);
-    const text = customText ? customText.replace(/%tag%/g, tag).replace(/%subject%/g, metadata.subject).replace(/%description%/g, metadata.description) : (isWelcome ?
+    const text = customText ? bot.helper.applyTemplate(customText, {
+        tag,
+        subject: metadata.subject,
+        description: metadata.description || ""
+    }) : (isWelcome ?
         `>ᴗ< ${bot.format.italic(`Selamat datang ${tag} di ${metadata.subject}!`)}` :
         `•︵• ${bot.format.italic(`Selamat tinggal, ${tag}!`)}`);
+
     await bot.sendMessage(groupJid, {
         text,
         mentions: [participantJid]

@@ -182,13 +182,6 @@ module.exports = (bot) => {
                 }
             }
 
-            const senderAfk = senderDb.afk;
-            if (msg.body && (senderAfk?.reason || senderAfk?.timestamp)) {
-                await ctx.reply(ctx.format.info(`Anda kembali setelah AFK${senderAfk.reason ? ` (${ctx.format.inlineCode(senderAfk.reason)})` : ""} selama ${ctx.format.convertMsToDuration(Date.now() - senderAfk.timestamp)}.`));
-                senderDb.afk = {};
-                senderDb.save();
-            }
-
             if (isGroup) {
                 if (!isCmd || isCmd?.didyoumean) {
                     const groupName = await ctx.group().name();
@@ -251,16 +244,6 @@ module.exports = (bot) => {
                         if (opt.antitagsw && msg.message?.protocolMessage?.type === 25) await handleAntiViolation(ctx, "Jangan tag SW, gak ada yg peduli!", senderJid, senderId, groupJid, groupDb);
                         if (opt.antitoxic && msg.body && /(anj(k|g)|ajn?|a?njin|bajingan|b(a?n)?gsa?t|ko?nto?l|me?me?k|pe?pe?k|meki|titi(t|d)|pe?ler|tetek|toket|ngewe|go?blo?k|to?lo?l|idiot|(k|ng)e?nto?(t|d)|jembut|bego|dajj?al|janc(u|o)k|pantek|puki|kimak|kampang|lonte|col(i|mek?)|pelacur|henceu?t|nigga|fuck|dick|bitch|tits|bastard|asshole|dontol|kontoi|ontol)/i.test(msg.body)) await handleAntiViolation(ctx, "Jangan toxic, dasar SDM rendah!", senderJid, senderId, groupJid, groupDb);
                     }
-                }
-
-                const afkMentions = ctx.quoted ? [ctx.quoted.sender.jid] : await ctx.getMentioned();
-                for (const mention of afkMentions) {
-                    const mentionAfk = ctx.getDb("users", mention)?.afk || {};
-                    if (mentionAfk.reason || mentionAfk.timestamp)
-                        await ctx.reply({
-                            text: ctx.format.info(`Jangan ganggu! @${ctx.getId(mention)} sedang AFK ${mentionAfk.reason ? `(${ctx.format.inlineCode(mentionAfk.reason)})` : ""} selama ${ctx.format.convertMsToDuration(Date.now() - mentionAfk.timestamp)}.`),
-                            mentions: [mention]
-                        });
                 }
             }
 

@@ -27,40 +27,28 @@ module.exports = {
         });
         if (!input) return;
 
-        const searchIndex = Number(flag.index);
-        let downloadUrl;
-        if (flag.source === "spotify") {
-            const searchApiUrl = ctx.api.createUrl("zellrayy", "/search/spotify", {
-                q: input
-            });
-            const searchResult = (await ctx.request.get(searchApiUrl)).data?.result?.[searchIndex];
-            if (!searchResult?.spotifyUrl) return await ctx.reply(ctx.format.info(config.msg.notFound));
-            await ctx.reply(
-                `❖ ${ctx.format.bold("Judul")}: ${searchResult.title}\n` +
-                `❖ ${ctx.format.bold("Artis")}: ${searchResult.artist}\n` +
-                `❖ ${ctx.format.bold("URL")}: ${searchResult.spotifyUrl}`
-            );
-            const downloadApiUrl = ctx.api.createUrl("nexray", "/downloader/spotify", {
-                url: searchResult.spotifyUrl
-            });
-            downloadUrl = (await ctx.request.get(downloadApiUrl)).data?.result?.url;
-        } else {
-            const searchApiUrl = ctx.api.createUrl("zellrayy", "/search/youtube", {
-                q: input
-            });
-            const searchResult = (await ctx.request.get(searchApiUrl)).data?.result?.[searchIndex];
-            if (!searchResult?.url) return await ctx.reply(ctx.format.info(config.msg.notFound));
-            await ctx.reply(
-                `❖ ${ctx.format.bold("Judul")}: ${searchResult.title}\n` +
-                `❖ ${ctx.format.bold("Artis")}: ${searchResult.channel?.name || "Unknown"}\n` +
-                `❖ ${ctx.format.bold("URL")}: ${searchResult.url}`
-            );
-            const downloadApiUrl = ctx.api.createUrl("nexray", "/downloader/ytmp3", {
-                url: searchResult.url
-            });
-            downloadUrl = (await ctx.request.get(downloadApiUrl)).data?.result?.url;
-        }
+        const searchIndex = Math.max(0, Number(flag.index) || 0);
+        const isSpotify = flag.source.toLowerCase() === "spotify";
+
+        const searchApiUrl = ctx.api.createUrl("zellrayy", isSpotify ? "/search/spotify" : "/search/youtube", {
+            q: input
+        });
+        const searchResult = (await ctx.request.get(searchApiUrl)).data?.result?.[searchIndex];
+        const trackUrl = isSpotify ? searchResult?.spotifyUrl : searchResult?.url;
+        if (!trackUrl) return await ctx.reply(ctx.format.info(config.msg.notFound));
+
+        await ctx.reply(
+            `❖ ${ctx.format.bold("Judul")}: ${searchResult.title}\n` +
+            `❖ ${ctx.format.bold("Artis")}: ${isSpotify ? searchResult.artist : (searchResult.channel?.name || "Unknown")}\n` +
+            `❖ ${ctx.format.bold("URL")}: ${trackUrl}`
+        );
+
+        const downloadApiUrl = ctx.api.createUrl("nexray", isSpotify ? "/downloader/spotify" : "/downloader/ytmp3", {
+            url: trackUrl
+        });
+        const downloadUrl = (await ctx.request.get(downloadApiUrl)).data?.result?.url;
         if (!downloadUrl) return await ctx.reply(ctx.format.info(config.msg.notFound));
+
         if (config.system.autoTypingOnCmd) await ctx.simulateTyping();
         await ctx.reply({
             audio: {

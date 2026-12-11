@@ -1,3 +1,5 @@
+const config = require("../../runtime/config");
+
 module.exports = {
     name: "pinterest",
     aliases: ["pin"],
@@ -9,14 +11,16 @@ module.exports = {
         });
         if (!input) return;
 
-        const apiUrl = ctx.api.createUrl("varhad", "/search/pinterest", {
-            query: input,
+        const apiUrl = ctx.api.createUrl("zellrayy", "/search/pinterest", {
+            q: input,
             limit: Math.floor(Math.random() * 1000) + 1
         });
-        const result = ctx.helper.getRandomElement((await ctx.request.get(apiUrl)).data.result);
+        const items = (await ctx.request.get(apiUrl)).data?.result;
+        const result = ctx.helper.getRandomElement(items);
+        if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
         await ctx.reply({
             image: {
-                url: result
+                url: result.url
             },
             caption: `❖ ${ctx.format.bold("Kueri")}: ${input}`,
             buttons: [{

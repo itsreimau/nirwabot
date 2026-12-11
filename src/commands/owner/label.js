@@ -14,8 +14,9 @@ module.exports = {
         if (!input) return;
         if (input.length > 30) return await ctx.reply(ctx.format.info("Maks 30 karakter."));
 
+        const groupJids = (await ctx.helper.getBroadcastableGroups(ctx.core)).map(g => g.id);
+        if (!groupJids.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
         const waitMsg = await ctx.reply(ctx.format.info(config.msg.wait));
-        const groupJids = Object.values(await ctx.core.groupFetchAllParticipating()).filter(g => !g.announce && !g.isCommunity && !g.isCommunityAnnounce).map(g => g.id);
         const {
             delays
         } = ctx.helper.calculateDelays(groupJids.length);

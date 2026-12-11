@@ -9,7 +9,14 @@ module.exports = {
         const qrisLink = botText?.qris;
         const customText = botText?.donate;
         if (!qrisLink && !customText) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        const text = (customText || "").replace(/%tag%/g, `@${ctx.getId(ctx.sender.jid)}`).replace(/%name%/g, config.bot.name).replace(/%prefix%/g, ctx.used.prefix).replace(/%command%/g, ctx.used.command).replace(/%footer%/g, config.msg.footer).replace(/%readmore%/g, "\u200E".repeat(4001));
+        const text = ctx.helper.applyTemplate(customText, {
+            tag: `@${ctx.getId(ctx.sender.jid)}`,
+            name: config.bot.name,
+            prefix: ctx.used.prefix,
+            command: ctx.used.command,
+            footer: config.msg.footer,
+            readmore: "\u200E".repeat(4001)
+        });
         if (qrisLink)
             await ctx.reply({
                 image: {

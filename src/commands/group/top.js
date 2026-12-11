@@ -13,37 +13,40 @@ class TopHandler {
         const currentMemberIds = (currentMembers || []).map(m => m.id);
         const groupDb = ctx.db.group;
         let members = groupDb.members || [];
+        let dirty = false;
         const {
             yearMonth: currentMonth
         } = ctx.helper.getTimeInfo();
         if (groupDb.lastTopResetMonth && groupDb.lastTopResetMonth !== currentMonth) {
-            groupDb.members = members.map(member => ({
+            members = members.map(member => ({
                 ...member,
                 sent: 0
             }));
             groupDb.lastTopResetMonth = currentMonth;
-            groupDb.save();
+            dirty = true;
         } else if (!groupDb.lastTopResetMonth) {
             groupDb.lastTopResetMonth = currentMonth;
-            groupDb.save();
+            dirty = true;
         }
         const filtered = members.filter(member => currentMemberIds.some(id => ctx.helper.areJidsSameUser(id, member.id)));
         if (filtered.length !== members.length) {
-            groupDb.members = filtered;
+            members = filtered;
+            dirty = true;
+        }
+        if (dirty) {
+            groupDb.members = members;
             groupDb.save();
         }
-        members = filtered.filter(member => !ctx.helper.areJidsSameUser(member.id, ctx.me.lid));
-        members.sort((a, b) => this.sortDirection === "asc" ? a.sent - b.sent : b.sent - a.sent);
-        const topMembers = members.slice(0, 10);
+        const ranked = members.filter(member => !ctx.helper.areJidsSameUser(member.id, ctx.me.lid)).sort((a, b) => this.sortDirection === "asc" ? a.sent - b.sent : b.sent - a.sent).slice(0, 10);
         const mentions = [];
-        const text = topMembers.map((member, id) => {
+        const text = ranked.map((member, idx) => {
             const isSelf = ctx.helper.areJidsSameUser(member.id, ctx.sender.jid);
             let displayName = member.pushName || ctx.getId(member.id);
             if (isSelf) {
                 displayName = `@${ctx.getId(member.id)}`;
                 mentions.push(member.id);
             }
-            const prefix = id < 3 ? "❖" : `❖ ${id + 1}.`;
+            const prefix = idx < 3 ? "❖" : `❖ ${idx + 1}.`;
             return `${prefix} ${displayName} - ${member.sent} pesan`;
         }).join("\n");
         await ctx.reply({
@@ -66,7 +69,7 @@ const options = {
     }
 };
 
-module.exports = Object.entries(options).map(([name, option]) => {
+module.exports = Object.entries(options).map(([, option]) => {
     const handler = new TopHandler(option);
     return {
         name: handler.name,

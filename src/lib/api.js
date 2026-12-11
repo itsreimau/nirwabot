@@ -1,7 +1,7 @@
 // Daftar API gratis: https://aelbei.surge.sh
 const APIs = {
-    delirius: {
-        baseURL: "https://api.delirius.online"
+    andre: {
+        baseURL: "https://andre-api.biz.id"
     },
     faaa: {
         baseURL: "https://api-faa.my.id"
@@ -11,12 +11,6 @@ const APIs = {
     },
     omegatech: {
         baseURL: "https://api.omegatech.app"
-    },
-    varhad: {
-        baseURL: "https://api.varhad.me"
-    },
-    siputzx: {
-        baseURL: "https://api.siputzx.my.id"
     },
     zellrayy: {
         baseURL: "https://zellrayy.com"

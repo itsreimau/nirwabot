@@ -5,7 +5,7 @@ module.exports = {
     useAxios: true,
     code: async (ctx) => {
         if (!await ctx.requireMedia(["audio", "document", "image", "sticker", "video"])) return;
-        const result = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
+        const result = await ctx.uploadMedia();
         await ctx.reply({
             text: `❖ ${ctx.format.bold("URL")}: ${result}`,
             footer: ctx.format.info("File kedaluwarsa 3 jam."),

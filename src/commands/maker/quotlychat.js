@@ -11,11 +11,11 @@ module.exports = {
         if (input.length > 1000) return await ctx.reply(ctx.format.info("Maks 1000 karakter."));
         const isQuoted = !ctx.text && ctx.quoted;
         const profilePictureUrl = await ctx.core.profilePictureUrl(isQuoted ? ctx.quoted?.sender.jid : ctx.sender.jid).catch(() => "https://placehold.net/avatar.png");
-        const result = ctx.api.createUrl("delirius", "/canvas/quotly", {
-            image: profilePictureUrl,
-            username: isQuoted ? ctx.quoted?.pushName : ctx.sender.pushName,
+        const result = ctx.api.createUrl("nexray", "/maker/qc", {
             text: input,
-            bg: Math.floor(Math.random() * 16777215).toString(16).padStart(6, "0")
+            name: isQuoted ? ctx.quoted?.pushName : ctx.sender.pushName,
+            avatar: profilePictureUrl,
+            color: "abu"
         });
         await ctx.reply({
             sticker: {

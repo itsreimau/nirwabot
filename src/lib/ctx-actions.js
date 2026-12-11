@@ -91,6 +91,13 @@ class CtxActions {
         return helper.getDb(this._db.getCollection(collection), jid);
     }
 
+    async downloadMedia() {
+        return await this.msg.media.download() || await this.quoted?.msg.media.download();
+    }
+    async uploadMedia() {
+        return await this.msg.media.upload() || await this.quoted?.msg.media.upload();
+    }
+
     MessageCollector(args) {
         return new MessageCollector({
             self: this._self,

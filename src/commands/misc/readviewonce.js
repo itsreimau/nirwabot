@@ -4,16 +4,23 @@ module.exports = {
     category: "misc",
     code: async (ctx) => {
         if (!await ctx.requireMedia(["audio", "image", "video"], ["quoted"])) return;
-        const quotedMessage = ctx.quoted.msg.message;
-        if (!quotedMessage[ctx.quoted.getMessageType()].viewOnce)
+        const msgType = ctx.quoted.getMessageType();
+        const quotedContent = ctx.quoted.msg.message?.[msgType];
+        if (!quotedContent?.viewOnce)
             return await ctx.usage({
                 actions: ["reply"],
                 types: ["viewOnce"]
             });
 
-        delete quotedMessage[ctx.quoted.getMessageType()].viewOnce;
+        const clonedMessage = {
+            ...ctx.quoted.msg.message,
+            [msgType]: {
+                ...quotedContent
+            }
+        };
+        delete clonedMessage[msgType].viewOnce;
         await ctx.sendMessage(ctx.id, {
-            ...quotedMessage,
+            ...clonedMessage,
             raw: true
         });
     }

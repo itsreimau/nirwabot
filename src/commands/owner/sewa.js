@@ -15,7 +15,7 @@ module.exports = [{
     code: async (ctx) => {
         const target = await resolveTarget(ctx);
         const daysAmount = Number(ctx.args[target.source === "text_group" ? 1 : 0]);
-        if (!target.id || isNaN(daysAmount) || daysAmount < 0)
+        if (!target.id)
             return await ctx.usage({
                 example: "1234567890 8 -s",
                 notes: ["Gunakan di grup untuk otomatis menyewakan grup ini."],

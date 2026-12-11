@@ -14,6 +14,7 @@ module.exports = [{
             await groupDb.save();
             return await ctx.reply(ctx.format.info("Bot di-mute di grup ini."));
         }
+
         const target = await ctx.target(["quoted", "mentioned"]);
         const daysAmount = Number(ctx.args[target.source === "quoted" ? 0 : 1]);
         if (!target.id)
@@ -54,6 +55,7 @@ module.exports = [{
             await groupDb.save();
             return await ctx.reply(ctx.format.info("Bot di-unmute di grup ini."));
         }
+
         const target = await ctx.target(["quoted", "mentioned"]);
         if (!target.id)
             return await ctx.usage({

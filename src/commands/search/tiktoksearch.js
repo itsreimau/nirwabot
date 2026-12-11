@@ -1,3 +1,5 @@
+const config = require("../../runtime/config");
+
 module.exports = {
     name: "tiktoksearch",
     aliases: ["tiktoks", "ttsearch"],
@@ -12,10 +14,12 @@ module.exports = {
         const apiUrl = ctx.api.createUrl("zellrayy", "/search/tiktok", {
             q: input
         });
-        const result = ctx.helper.getRandomElement((await ctx.request.get(apiUrl)).data.result).play;
+        const items = (await ctx.request.get(apiUrl)).data?.result;
+        const selected = ctx.helper.getRandomElement(items);
+        if (!selected?.play) return await ctx.reply(ctx.format.info(config.msg.notFound));
         await ctx.reply({
             video: {
-                url: result
+                url: selected.play
             },
             caption: `❖ ${ctx.format.bold("Kueri")}: ${input}`,
             buttons: [{

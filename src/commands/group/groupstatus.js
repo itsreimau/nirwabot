@@ -9,12 +9,13 @@ module.exports = {
     code: async (ctx) => {
         const input = ctx.text || ctx.quoted?.body;
         const type = ctx.isMedia(["image", "video"]);
-        if (!input && !type) return await ctx.usage({
-            example: "halo, dunia!"
-        });
+        if (!input && !type)
+            return await ctx.usage({
+                example: "halo, dunia!"
+            });
 
         const content = type ? {
-            [type]: await ctx.msg.media.download() || await ctx.quoted.msg.media.download(),
+            [type]: await ctx.downloadMedia(),
             caption: input
         } : {
             text: input

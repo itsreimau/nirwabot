@@ -12,7 +12,8 @@ module.exports = {
                 default: ""
             }
         });
-        if (!ctx.isMedia(["image", "video"]))
+        const mediaType = ctx.isMedia(["image", "video"]);
+        if (!mediaType)
             return await ctx.usage({
                 actions: ["send", "reply"],
                 types: ["image", "video"],
@@ -23,9 +24,11 @@ module.exports = {
                 }
             });
 
+        const buffer = await ctx.downloadMedia();
+        if (!buffer) return await ctx.reply(ctx.format.info(config.msg.error));
+
         if (!flag.audio) {
-            const buffer = await ctx.msg.media.download() || await ctx.quoted.msg.media.download();
-            const [packname, author] = ctx.text?.split("|") || [];
+            const [packname, author] = flag.input?.split("|") || [];
             return await ctx.reply({
                 sticker: buffer
             }, {
@@ -36,7 +39,7 @@ module.exports = {
 
         if (ctx.helper.isUrl(flag.audio))
             return await ctx.core.sendStAudioMessage(ctx.id, {
-                image: await ctx.msg.media.download() || await ctx.quoted.msg.media.download(),
+                [mediaType]: buffer,
                 audioUrl: flag.audio,
                 audioOptions: {
                     mimetype: "audio/m4a"
@@ -45,9 +48,8 @@ module.exports = {
                 quoted: ctx.msg
             });
 
-        if (!ctx.isMedia(["video"])) return await ctx.reply(ctx.format.info("Media harus video untuk ambil audio langsung. Atau gunakan -a <url_audio>."));
+        if (mediaType !== "video") return await ctx.reply(ctx.format.info("Media harus video untuk ambil audio langsung, atau gunakan -a <url_audio>."));
 
-        const buffer = await ctx.msg.media.download() || await ctx.quoted.msg.media.download();
         await ctx.core.sendStAudioMessage(ctx.id, {
             video: buffer,
             audio: buffer,

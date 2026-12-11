@@ -7,7 +7,7 @@ module.exports = {
     },
     code: async (ctx) => {
         if (!await ctx.requireMedia(["image"])) return;
-        const buffer = await ctx.msg.media.download() || await ctx.quoted.msg.media.download();
+        const buffer = await ctx.downloadMedia();
         const image = ctx.msg.message.imageMessage || ctx.quoted.msg.message.imageMessage;
         const dimensions = ctx.helper.calculateDimensions(image.width, image.height);
         await ctx.core.updateProfilePicture(ctx.me.id, buffer, dimensions);

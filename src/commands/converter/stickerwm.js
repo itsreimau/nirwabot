@@ -14,7 +14,7 @@ module.exports = {
             });
         if (!await ctx.requireMedia(["sticker"], ["quoted"])) return;
 
-        const buffer = await ctx.msg.media.download() || await ctx.quoted.msg.media.download();
+        const buffer = await ctx.downloadMedia();
         const [packname, author] = input.split("|");
         await ctx.reply({
             sticker: buffer

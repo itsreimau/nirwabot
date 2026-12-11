@@ -5,7 +5,8 @@ module.exports = {
     code: async (ctx) => {
         const input = await ctx.requireText("anime girl with short blue hair");
         if (!input) return;
-        const result = ctx.api.createUrl("nexray", "/ai/ideogram", {
+        const result = ctx.api.createUrl("andre", "/api", {
+            endpoint: "nanabanana",
             prompt: input
         });
         await ctx.reply({

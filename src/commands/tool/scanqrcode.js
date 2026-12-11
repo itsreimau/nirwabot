@@ -5,7 +5,7 @@ module.exports = {
     useAxios: true,
     code: async (ctx) => {
         if (!await ctx.requireMedia(["image"])) return;
-        const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
+        const uploadUrl = await ctx.uploadMedia();
         const apiUrl = ctx.api.createUrl("faaa", "/faa/qr-detect", {
             url: uploadUrl
         });

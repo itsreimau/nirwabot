@@ -8,10 +8,10 @@ module.exports = {
     code: async (ctx) => {
         const url = await ctx.requireUrl("https://www.facebook.com/reel/2796711250580249");
         if (!url) return;
-        const apiUrl = ctx.api.createUrl("delirius", "/download/facebook", {
+        const apiUrl = ctx.api.createUrl("zellrayy", "/download/facebook", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data?.list?.[0]?.url;
+        const result = (await ctx.request.get(apiUrl)).data?.result?.sd;
         if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
         await ctx.reply({
             video: {

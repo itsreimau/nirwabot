@@ -7,7 +7,7 @@ module.exports = {
     },
     code: async (ctx) => {
         if (!await ctx.requireMedia(["image"])) return;
-        const buffer = await ctx.msg.media.download() || await ctx.quoted.msg.media.download();
+        const buffer = await ctx.downloadMedia();
         await ctx.core.updateCoverPhoto(buffer);
         await ctx.reply(ctx.format.info("Cover bot diubah."));
     }

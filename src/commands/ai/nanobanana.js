@@ -1,3 +1,5 @@
+const config = require("../../runtime/config");
+
 module.exports = {
     name: "nanobanana",
     aliases: ["nano"],
@@ -13,10 +15,12 @@ module.exports = {
         if (!input) return;
         if (!await ctx.requireMedia(["image"])) return;
 
-        const uploadUrl = await ctx.msg.media.upload() || await ctx.quoted.msg.media.upload();
-        const result = ctx.api.createUrl("faaa", "/faa/nano-banana", {
-            url: uploadUrl,
-            prompt: input
+        const uploadUrl = await ctx.uploadMedia();
+        if (!uploadUrl) return await ctx.reply(ctx.format.info(config.msg.error));
+        const result = ctx.api.createUrl("andre", "/api", {
+            endpoint: "editimg",
+            prompt: input,
+            imageUrl: uploadUrl
         });
         await ctx.reply({
             image: {
