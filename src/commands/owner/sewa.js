@@ -1,4 +1,4 @@
-const config = require("../../runtime/config");
+const config = require("../../../runtime/config");
 
 const resolveTarget = async (ctx) =>
     (ctx.isGroup() ? {
