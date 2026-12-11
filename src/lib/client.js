@@ -149,6 +149,7 @@ class Client {
             const statusCode = lastDisconnect?.error?.output?.statusCode;
             const reason = lastDisconnect?.error?.message || "Unknown reason";
             logger.warn(`Connection closed (${statusCode || "no-code"}): ${reason}`);
+            /*
             const fatalReasons = [Baileys.DisconnectReason.loggedOut, Baileys.DisconnectReason.forbidden, Baileys.DisconnectReason.connectionReplaced];
             if (fatalReasons.includes(statusCode)) {
                 logger.error("Session terminated or replaced. Stopping reconnect loop.");
@@ -161,6 +162,7 @@ class Client {
                 }
                 process.exit(1);
             }
+            */
             this.isReconnecting = true;
             this.reconnectAttempts += 1;
             const delayMs = Math.min(2000 * Math.pow(1.5, this.reconnectAttempts - 1), this.maxReconnectDelay);
