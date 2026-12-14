@@ -1,0 +1,23 @@
+const config = require("../../config");
+
+module.exports = {
+    name: "facebookdl",
+    aliases: ["facebook", "fb", "fbdl"],
+    category: "downloader",
+    useAxios: true,
+    code: async (ctx) => {
+        const url = await ctx.requireUrl("https://www.facebook.com/reel/2796711250580249");
+        if (!url) return;
+        const apiUrl = ctx.api.createUrl("zellrayy", "/download/facebook", {
+            url
+        });
+        const result = (await ctx.request.get(apiUrl)).data?.result?.sd;
+        if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
+        await ctx.reply({
+            video: {
+                url: result
+            },
+            caption: `❖ ${ctx.format.bold("URL")}: ${url}`
+        });
+    }
+};
