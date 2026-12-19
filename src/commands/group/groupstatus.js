@@ -34,7 +34,7 @@ export default {
         };
 
         if (mediaType) {
-            const buffer = await downloadMedia(client, m);
+            const buffer = await downloadMedia(m);
             if (!buffer) return await m.reply("Gagal mengunduh media.");
             await client.sendMedia(m.chat, buffer, input, null, null, statusOpts);
         } else {

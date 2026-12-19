@@ -45,7 +45,7 @@ export default {
             }
         }
 
-        const buffer = await downloadMedia(client, m);
+        const buffer = await downloadMedia(m);
         if (!buffer) return await m.reply("Gagal mengunduh media.");
 
         const [packname, author] = restTokens.join(" ").split("|");

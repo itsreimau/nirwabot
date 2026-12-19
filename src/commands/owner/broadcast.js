@@ -136,7 +136,7 @@ export default [{
         const groupJids = groups.map(g => g.jid);
         if (!groupJids.length) return await m.reply("Tidak ada grup target.");
 
-        const buffer = mediaType ? await downloadMedia(client, m) : null;
+        const buffer = mediaType ? await downloadMedia(m) : null;
         if (mediaType && !buffer) return await m.reply("Gagal mengunduh media.");
 
         const opts = {

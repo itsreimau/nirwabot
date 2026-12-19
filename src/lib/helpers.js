@@ -238,23 +238,16 @@ export async function requireMedia(m, types, {
     return null;
 }
 
-export async function downloadMedia(client, m, sources = ["primary", "quoted"]) {
+export async function downloadMedia(m, sources = ["primary", "quoted"]) {
     for (const source of sources) {
         try {
             if (source === "primary" && m.isMedia) {
                 const buf = await m.download();
                 if (buf?.length) return Buffer.from(buf);
-                const buf = await client.message.downloadBytes(m);
-                if (buf?.length) return Buffer.from(buf);
             }
             if (source === "quoted" && m.quoted?.isMedia) {
                 const buf = await m.quoted.download();
                 if (buf?.length) return Buffer.from(buf);
-                const target = m.quoted.fakeObj || m.quoted.message;
-                if (target) {
-                    const buf = await client.message.downloadBytes(target);
-                    if (buf?.length) return Buffer.from(buf);
-                }
             }
         } catch {}
     }
@@ -262,7 +255,7 @@ export async function downloadMedia(client, m, sources = ["primary", "quoted"]) 
 }
 
 export async function uploadMedia(client, m, sources = ["primary", "quoted"]) {
-    const buffer = await downloadMedia(client, m, sources);
+    const buffer = await downloadMedia(m, sources);
     if (!buffer) return null;
 
     const normalize = (res) => {
@@ -287,7 +280,7 @@ export async function convertWebp(client, m, target, {
             command,
             sources: ["quoted"]
         }))) return null;
-    const buffer = await downloadMedia(client, m, ["quoted"]);
+    const buffer = await downloadMedia(m, ["quoted"]);
     if (!buffer) {
         await m.reply("Gagal mengunduh stiker.");
         return null;

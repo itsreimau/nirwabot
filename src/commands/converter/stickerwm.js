@@ -29,7 +29,7 @@ export default {
         });
         if (!media) return;
 
-        const buffer = await downloadMedia(client, m, ["quoted"]);
+        const buffer = await downloadMedia(m, ["quoted"]);
         if (!buffer) return await m.reply("Gagal mengunduh stiker.");
 
         const [packname, author] = input.split("|");

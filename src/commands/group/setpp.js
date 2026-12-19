@@ -20,7 +20,7 @@ export default {
         });
         if (!media) return;
 
-        const buffer = await downloadMedia(client, m);
+        const buffer = await downloadMedia(m);
         if (!buffer) return await m.reply("Gagal mengunduh gambar.");
 
         const jpeg = await resizeProfilePicture(buffer);

@@ -30,7 +30,7 @@ export default {
                 types: ["viewOnce"],
             });
 
-        const buffer = await downloadMedia(client, m, ["quoted"]);
+        const buffer = await downloadMedia(m, ["quoted"]);
         if (!buffer) return await m.reply("Gagal mengunduh media sekali lihat.");
 
         const extra = type === "audio" ? {

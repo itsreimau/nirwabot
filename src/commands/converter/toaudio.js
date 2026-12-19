@@ -17,7 +17,7 @@ export default {
         });
         if (!media) return;
 
-        const buffer = await downloadMedia(client, m);
+        const buffer = await downloadMedia(m);
         if (!buffer) return await m.reply("Gagal mengunduh video.");
 
         const res = await request.post("https://nekochii-converter.hf.space/mp4tomp3", {
