@@ -1,24 +1,30 @@
-const config = require("../../config");
+import { bold } from "../../lib/format.js";
+import { getJidUser, getTarget, usage } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "getpp",
     aliases: ["pp"],
     category: "misc",
-    code: async (ctx) => {
-        const target = await ctx.target();
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command
+    }) => {
+        const target = await getTarget(client, m, args);
         if (!target.id)
-            return await ctx.usage({
+            return await usage(m, {
+                prefix,
+                command,
                 example: "@6281234567891",
-                notes: ["Balas/quote pesan target."]
+                notes: ["Balas/quote pesan target."],
             });
 
-        const result = await ctx.core.profilePictureUrl(target.id).catch(() => null);
-        if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        await ctx.reply({
-            image: {
-                url: result
-            },
-            caption: `❖ ${ctx.format.bold("Akun")}: @${ctx.getId(target.id)}`,
+        const res = await client.profile.getProfilePicture(target.id, "image").catch(() => null);
+        if (!res?.url) return await m.reply("Foto profil tidak ditemukan.");
+
+        await client.sendMedia(m.chat, res.url, `${bold("Akun")}: @${getJidUser(target.id)}`, m, {
             mentions: [target.id]
         });
     }

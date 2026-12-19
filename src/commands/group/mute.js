@@ -1,68 +1,87 @@
+import { inlineCode } from "../../lib/format.js";
+import { getTarget, isGroupOwner, isSameJid, parseDaysDuration, usage } from "../../lib/helpers.js";
+
 function createMuteCommand({
     name,
     aliases,
     isMute
 }) {
     const actionLabel = isMute ? "mute" : "unmute";
+
     return {
         name,
-        ...(aliases && {
+        ...(aliases ? {
             aliases
-        }),
+        } : {}),
         category: "group",
         permissions: {
             admin: true,
             botAdmin: true,
             group: true
         },
-        code: async (ctx) => {
-            const groupDb = ctx.db.group;
-            if (ctx.args[0]?.toLowerCase() === "bot") {
-                groupDb.mutebot = isMute;
-                await groupDb.save();
-                return await ctx.reply(ctx.format.info(isMute ? "Bot di-mute di grup ini." : "Bot di-unmute di grup ini."));
+        run: async ({
+            client,
+            m,
+            args,
+            prefix,
+            command,
+            db,
+            metadata
+        }) => {
+            const group = db.getGroup(m.chat);
+
+            if (args[0]?.toLowerCase() === "bot") {
+                group.mutebot = isMute;
+                db.save();
+                await m.reply(isMute ? "Bot di-mute di grup ini." : "Bot di-unmute di grup ini.");
+                return;
             }
 
-            const target = await ctx.target(["quoted", "mentioned"]);
+            const target = await getTarget(client, m, args, ["quoted", "mentioned"]);
             if (!target.id)
-                return await ctx.usage({
-                    example: isMute ? "@6281234567891 8" : "@6281234567891",
+                return await usage(m, {
+                    prefix,
+                    command,
+                    example: isMute ? "@6281234567891 7" : "@6281234567891",
                     notes: [
-                        "Balas/quote pesan target.",
-                        `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} bot`)} untuk ${actionLabel} bot`
+                        "Balas/quote pesan target atau tag target.",
+                        `Ketik ${inlineCode(`${prefix}${command} bot`)} untuk ${actionLabel} bot.`,
                     ]
                 });
-            if (ctx.helper.areJidsSameUser(target.id, ctx.me?.lid)) return await ctx.reply(ctx.format.info(`Ketik ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} bot`)} untuk ${actionLabel} bot.`));
-            if (await ctx.group().isOwner(target.id)) return await ctx.reply(ctx.format.info("Dia owner grup."));
 
-            const muteList = groupDb.mute;
+            const creds = client.getCredentials?.();
+            if (isSameJid(target.id, creds?.meLid) || isSameJid(target.id, creds?.meJid)) return await m.reply(`Ketik ${inlineCode(`${prefix}${command} bot`)} untuk ${actionLabel} bot.`);
+
+            if (isGroupOwner(metadata, target.id)) return await m.reply("Tidak bisa memproses owner grup.");
+
+            group.mute ||= [];
             if (isMute) {
+                const durationArg = args[target.source === "quoted" ? 0 : 1];
                 const {
                     valid,
                     days
-                } = ctx.helper.parseDaysDuration(ctx.args[target.source === "quoted" ? 0 : 1]);
-                if (!valid) return await ctx.reply(ctx.format.info("Durasi mute harus > 0 hari."));
-                if (muteList.some(mute => ctx.helper.areJidsSameUser(mute.id, target.id))) return await ctx.reply(ctx.format.info("Sudah di-mute."));
-                muteList.push({
+                } = parseDaysDuration(durationArg);
+                if (!valid) return await m.reply("Durasi mute harus lebih dari 0 hari.");
+                if (group.mute.some(item => isSameJid(item.id, target.id))) return await m.reply("Pengguna sudah di-mute.");
+                group.mute.push({
                     id: target.id,
-                    expiration: days ? Date.now() + days * 24 * 60 * 60 * 1000 : null
+                    expiration: days ? Date.now() + days * 24 * 60 * 60 * 1000 : null,
                 });
-                groupDb.mute = muteList;
-                await groupDb.save();
-                return await ctx.reply(ctx.format.info(days ? `Di-mute ${days} hari.` : "Di-mute permanen."));
+                db.save();
+                return await m.reply(days ? `Di-mute selama ${days} hari.` : "Di-mute permanen.");
             }
 
-            const index = muteList.findIndex(mute => ctx.helper.areJidsSameUser(mute.id, target.id));
-            if (index === -1) return await ctx.reply(ctx.format.info("Tidak ada di daftar mute."));
-            muteList.splice(index, 1);
-            groupDb.mute = muteList;
-            await groupDb.save();
-            await ctx.reply(ctx.format.info("Di-unmute."));
+            const index = group.mute.findIndex(item => isSameJid(item.id, target.id));
+            if (index === -1) return await m.reply("Pengguna tidak ada di daftar mute.");
+
+            group.mute.splice(index, 1);
+            db.save();
+            await m.reply("Pengguna di-unmute.");
         }
     };
 }
 
-module.exports = [createMuteCommand({
+export default [createMuteCommand({
     name: "mute",
     aliases: ["bungkam"],
     isMute: true

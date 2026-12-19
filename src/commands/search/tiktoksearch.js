@@ -1,31 +1,38 @@
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { bold } from "../../lib/format.js";
+import { getRandomElement, requireText } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "tiktoksearch",
     aliases: ["tiktoks", "ttsearch"],
     category: "search",
-    useAxios: true,
-    code: async (ctx) => {
-        const input = await ctx.requireText("evangelion", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "evangelion", {
+            prefix,
+            command,
             allowQuoted: false
         });
         if (!input) return;
 
-        const apiUrl = ctx.api.createUrl("zellrayy", "/search/tiktok", {
+        const apiUrl = createUrl("zellrayy", "/search/tiktok", {
             q: input
         });
-        const items = (await ctx.request.get(apiUrl)).data?.result;
-        const selected = ctx.helper.getRandomElement(items);
-        if (!selected?.play) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        await ctx.reply({
-            video: {
-                url: selected.play
-            },
-            caption: `❖ ${ctx.format.bold("Kueri")}: ${input}`,
-            buttons: [{
-                text: "Ambil Lagi",
-                id: `${ctx.used.prefix + ctx.used.command} ${input}`
-            }]
-        });
+        const res = await request.get(apiUrl);
+        const selected = getRandomElement(res.data?.result);
+        if (!selected?.play) return await m.reply("Video tidak ditemukan.");
+
+        await client.sendInteractive(m.chat, [{
+            text: "Ambil Lagi",
+            id: `${prefix}${command} ${input}`
+        }], m, {
+            media: selected.play,
+            text: `${bold("Kueri")}: ${input}`
+        }).catch(async () => await client.sendMedia(m.chat, selected.play, `${bold("Kueri")}: ${input}`, m));
     }
 };

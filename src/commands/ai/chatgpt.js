@@ -1,46 +1,53 @@
-const { MB } = require("baileys");
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { inlineCode } from "../../lib/format.js";
+import { requireText } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "chatgpt",
     aliases: ["ai", "gpt"],
     category: "ai",
-    code: async (ctx) => {
-        const input = await ctx.requireText("apa itu evangelion?", {
-            notes: [
-                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} reset`)} untuk reset riwayat`
-            ]
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command,
+        db
+    }) => {
+        const input = await requireText(m, text, "apa itu evangelion?", {
+            prefix,
+            command,
+            notes: [`Ketik ${inlineCode(`${prefix}${command} reset`)} untuk reset riwayat`]
         });
         if (!input) return;
-        const senderDb = ctx.db.user;
-        senderDb.sessionId ||= {};
+
+        const senderKey = m.senderLid || m.sender;
+        const user = db.getUser(senderKey, m.pushName);
+        user.aiSession ||= {};
+
         if (input.toLowerCase() === "reset") {
-            senderDb.sessionId.chatgpt = [];
-            senderDb.save();
-            return await ctx.reply(ctx.format.info("Riwayat direset."));
+            user.aiSession.chatgpt = [];
+            db.save();
+            return await m.reply("Riwayat chat direset.");
         }
 
-        try {
-            const existingSession = Array.isArray(senderDb.sessionId?.chatgpt) ? senderDb.sessionId.chatgpt : [];
-            const apiUrl = ctx.api.createUrl("omegatech", "/api/ai/chatgpt-v2", {
-                action: "chat",
-                message: input,
-                chatId: existingSession[0] || "",
-                sessionId: existingSession[1] || ""
-            });
-            const result = (await ctx.request.get(apiUrl)).data?.data;
-            if (!result?.reply) return await ctx.reply(ctx.format.info(config.msg.notFound));
-            if (!existingSession.length && result.chatId && result.sessionId) {
-                senderDb.sessionId.chatgpt = [result.chatId, result.sessionId];
-                senderDb.save();
-            }
-            await new MB.AIRich(ctx.core).addText(result.reply).send(ctx.id, {
-                quoted: ctx.msg
-            });
-        } catch (error) {
-            senderDb.sessionId.chatgpt = [];
-            senderDb.save();
-            await ctx.helper.reportError(ctx, error, true);
+        const existing = Array.isArray(user.aiSession.chatgpt) ? user.aiSession.chatgpt : [];
+        const apiUrl = createUrl("omegatech", "/api/ai/chatgpt-v2", {
+            action: "chat",
+            message: input,
+            chatId: existing[0] || "",
+            sessionId: existing[1] || ""
+        });
+
+        const res = await request.get(apiUrl);
+        const result = res.data?.data;
+        if (!result?.reply) return await m.reply("Tidak ditemukan.");
+
+        if (!existing.length && result.chatId && result.sessionId) {
+            user.aiSession.chatgpt = [result.chatId, result.sessionId];
+            db.save();
         }
+
+        await client.sendRich(m.chat, result.reply.m);
     }
 };

@@ -1,17 +1,27 @@
-module.exports = {
+import { requireText } from "../../lib/helpers.js";
+
+export default {
     name: "setbotname",
     aliases: ["setnamebot"],
     category: "owner",
     permissions: {
         owner: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("nirwabot", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "NirWABot", {
+            prefix,
+            command,
             allowQuoted: false
         });
         if (!input) return;
 
-        await ctx.core.updateProfileName(input);
-        await ctx.reply(ctx.format.info("Nama bot diubah."));
+        await client.profile.setPushName(input);
+        await m.reply("Nama profil bot diubah.")
     }
 };

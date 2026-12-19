@@ -1,34 +1,45 @@
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { bold } from "../../lib/format.js";
+import { isValidUrl, requireText } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "spotifysearch",
     aliases: ["spotify", "spotifys"],
     category: "search",
-    useAxios: true,
-    code: async (ctx) => {
-        const input = await ctx.requireText("one last kiss - hikaru utada", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "one last kiss - hikaru utada", {
+            prefix,
+            command,
             allowQuoted: false
         });
         if (!input) return;
-        if (ctx.helper.isUrl(input))
-            return await ctx.reply({
-                text: ctx.format.info("Input URL, gunakan tombol download:"),
-                buttons: [{
-                    text: "Download",
-                    id: `${ctx.used.prefix}spotifydl ${input}`
-                }]
-            });
 
-        const apiUrl = ctx.api.createUrl("zellrayy", "/search/spotify", {
+        if (isValidUrl(input))
+            return await client.sendInteractive(m.chat, [{
+                text: "Download",
+                id: `${prefix}spotifydl ${input}`
+            }], m, {
+                text: "Terdeteksi URL Spotify, klik tombol di bawah untuk mengunduh.",
+            }).catch(async () => await m.reply(`Gunakan ${prefix}spotifydl ${input}`));
+
+        const apiUrl = createUrl("zellrayy", "/search/spotify", {
             q: input
         });
-        const result = (await ctx.request.get(apiUrl)).data?.result;
-        if (!Array.isArray(result) || !result.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        const text = result.map(res =>
-            `❖ ${ctx.format.bold("Judul")}: ${res.title}\n` +
-            `❖ ${ctx.format.bold("Artis")}: ${res.artist}\n` +
-            `❖ ${ctx.format.bold("URL")}: ${res.spotifyUrl}`
+        const res = await request.get(apiUrl);
+        const result = res.data?.result;
+        if (!Array.isArray(result) || !result.length) return await m.reply("Hasil tidak ditemukan.");
+
+        const out = result.map(item =>
+            `${bold("Judul")}: ${item.title}\n` +
+            `${bold("Artis")}: ${item.artist}\n` +
+            `${bold("URL")}: ${item.spotifyUrl}`
         ).join("\n\n");
-        await ctx.reply(text.trim() || ctx.format.info(config.msg.notFound));
+        await m.reply(out);
     }
 };

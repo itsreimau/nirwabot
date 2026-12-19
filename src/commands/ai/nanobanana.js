@@ -1,32 +1,43 @@
-const config = require("../../config");
+import { createUrl } from "../../lib/api.js";
+import { bold } from "../../lib/format.js";
+import { requireMedia, requireText, uploadMedia } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "nanobanana",
     aliases: ["nano"],
     category: "ai",
-    useAxios: true,
     permissions: {
         premium: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("make it evangelion art style", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "make it evangelion art style", {
+            prefix,
+            command,
             allowQuoted: false
         });
         if (!input) return;
-        if (!await ctx.requireMedia(["image"])) return;
 
-        const uploadUrl = await ctx.uploadMedia();
-        if (!uploadUrl) return await ctx.reply(ctx.format.info(config.msg.error));
-        const result = ctx.api.createUrl("andre", "/api", {
+        const media = await requireMedia(m, ["image"], {
+            prefix,
+            command
+        });
+        if (!media) return;
+
+        const imageUrl = await uploadMedia(client, m);
+        if (!imageUrl) return await m.reply("Gagal mengunggah gambar.");
+
+        const resultUrl = createUrl("andre", "/api", {
             endpoint: "editimg",
             prompt: input,
-            imageUrl: uploadUrl
+            imageUrl
         });
-        await ctx.reply({
-            image: {
-                url: result
-            },
-            caption: `❖ ${ctx.format.bold("Prompt")}: ${input}`
-        });
+
+        await client.sendMedia(m.chat, resultUrl, `${bold("Prompt")}: ${input}`, m);
     }
 };

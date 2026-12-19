@@ -1,49 +1,53 @@
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { requireUrl } from "../../lib/helpers.js";
 
-const chunkArray = (array, size) =>
-    Array.from({
-        length: Math.ceil(array.length / size)
-    }, (_, index) => array.slice(index * size, index * size + size));
+function chunkArray(arr, size) {
+    return Array.from({
+        length: Math.ceil(arr.length / size)
+    }, (_, idx) => arr.slice(idx * size, idx * size + size));
+}
 
-const prepareStickerPacks = (stickers, title, name, packId) => {
-    const chunks = chunkArray(stickers.filter(sticker => !sticker.is_animated), 60);
-    return chunks.map((chunk, index) => ({
-        name: title,
-        publisher: config.bot.name,
-        description: `${name}${chunks.length > 1 ? ` (${index + 1}/${chunks.length})` : ""}`,
-        cover: chunk[0]?.url,
-        stickers: chunk.map(sticker => ({
-            data: sticker.url,
-            emojis: [sticker.emoji || "🌕"],
-            id: packId
-        }))
-    }));
-};
-
-module.exports = {
+export default {
     name: "telegramstickerdl",
     aliases: ["telegramsticker", "telesticker", "telestickerdl"],
     category: "downloader",
-    useAxios: true,
     permissions: {
         premium: true
     },
-    code: async (ctx) => {
-        const url = await ctx.requireUrl("https://t.me/addstickers/reigalaxybllue");
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command,
+        config
+    }) => {
+        const url = await requireUrl(m, args[0], "https://t.me/addstickers/reigalaxybllue", {
+            prefix,
+            command
+        });
         if (!url) return;
-        const apiUrl = ctx.api.createUrl("nexray", "/tools/telegram-sticker", {
+
+        const apiUrl = createUrl("nexray", "/tools/telegram-sticker", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data?.result;
-        if (!Array.isArray(result?.sticker) || !result.sticker.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        const stickerPacks = prepareStickerPacks(result.sticker, result.title, result.name, ctx.msg.key.id);
-        if (!stickerPacks.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        for (const stickerPack of stickerPacks)
-            await ctx.reply({
-                stickerPack
-            }, {
-                pack: config.sticker.packname,
-                author: config.sticker.author
+        const res = await request.get(apiUrl);
+        const result = res.data?.result;
+
+        if (!Array.isArray(result?.sticker) || !result.sticker.length) return await m.reply("Stiker tidak ditemukan.");
+
+        const staticStickers = result.sticker.filter(s => !s.is_animated && s.url);
+        if (!staticStickers.length) return await m.reply("Tidak ada stiker statis yang tersedia.");
+
+        const chunks = chunkArray(staticStickers, 60);
+        for (let i = 0; i < chunks.length; i++) {
+            const chunk = chunks[i];
+            await client.sendStickerPack(m.chat, chunk.map(s => s.url), m, {
+                name: result.title || "Telegram Stickers",
+                publisher: config.botName,
+                description: `${result.name || "Sticker Pack"}${chunks.length > 1 ? ` (${i + 1}/${chunks.length})` : ""}`,
+                cover: chunk[0].url
             });
+        }
     }
 };

@@ -1,12 +1,8 @@
-const usage = {
-    example: "@6281234567891",
-    notes: ["Balas/quote pesan target."]
-};
+import { getTarget, isGroupOwner, usage } from "../../lib/helpers.js";
 
 function createRoleCommand({
     name,
     method,
-    ownerMsg,
     replyMsg
 }) {
     return {
@@ -17,24 +13,37 @@ function createRoleCommand({
             botAdmin: true,
             group: true
         },
-        code: async (ctx) => {
-            const target = await ctx.target(["quoted", "mentioned"]);
-            if (!target.id) return await ctx.usage(usage);
-            if (await ctx.group().isOwner(target.id)) return await ctx.reply(ctx.format.info(ownerMsg));
-            await ctx.group()[method](target.id);
-            await ctx.reply(ctx.format.info(replyMsg));
+        run: async ({
+            client,
+            m,
+            args,
+            prefix,
+            command,
+            metadata
+        }) => {
+            const target = await getTarget(client, m, args, ["quoted", "mentioned"]);
+            if (!target.id)
+                return await usage(m, {
+                    prefix,
+                    command,
+                    example: "@6281234567891",
+                    notes: ["Balas/quote pesan target atau tag target."],
+                });
+
+            if (isGroupOwner(metadata, target.id)) return await m.reply("Dia owner grup.");
+
+            await client.group[method](m.chat, [target.id]);
+            await m.reply(replyMsg);
         }
     };
 }
 
-module.exports = [createRoleCommand({
+export default [createRoleCommand({
     name: "promote",
-    method: "promote",
-    ownerMsg: "Dia owner grup.",
-    replyMsg: "Jadi admin."
+    method: "promoteParticipants",
+    replyMsg: "Berhasil dijadikan admin."
 }), createRoleCommand({
     name: "demote",
-    method: "demote",
-    ownerMsg: "Dia owner grup.",
-    replyMsg: "Jadi anggota."
+    method: "demoteParticipants",
+    replyMsg: "Berhasil diturunkan menjadi anggota."
 })];

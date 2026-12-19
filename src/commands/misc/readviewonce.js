@@ -1,27 +1,42 @@
-module.exports = {
+import { downloadMedia, requireMedia, usage } from "../../lib/helpers.js";
+
+export default {
     name: "readviewonce",
     aliases: ["rvo"],
     category: "misc",
-    code: async (ctx) => {
-        if (!await ctx.requireMedia(["audio", "image", "video"], ["quoted"])) return;
-        const msgType = ctx.quoted.getMessageType();
-        const quotedContent = ctx.quoted.msg.message?.[msgType];
-        if (!quotedContent?.viewOnce)
-            return await ctx.usage({
+    run: async ({
+        client,
+        m,
+        prefix,
+        command
+    }) => {
+        const type = await requireMedia(m, ["audio", "image", "video"], {
+            prefix,
+            command,
+            sources: ["quoted"],
+        });
+        if (!type) return;
+
+        const quotedMsgType = m.quoted?.msgType;
+        const rawContent = m.quoted?.[quotedMsgType] || m.quoted?.message?.[quotedMsgType] || m.quoted;
+
+        const isViewOnce = Boolean(rawContent?.viewOnce || m.quoted?.viewOnce || m.quoted?.message?.viewOnceMessage || m.quoted?.message?.viewOnceMessageV2 || m.quoted?.message?.viewOnceMessageV2Extension);
+
+        if (!isViewOnce)
+            return await usage(m, {
+                prefix,
+                command,
                 actions: ["reply"],
-                types: ["viewOnce"]
+                types: ["viewOnce"],
             });
 
-        const clonedMessage = {
-            ...ctx.quoted.msg.message,
-            [msgType]: {
-                ...quotedContent
-            }
-        };
-        delete clonedMessage[msgType].viewOnce;
-        await ctx.sendMessage(ctx.id, {
-            ...clonedMessage,
-            raw: true
-        });
+        const buffer = await downloadMedia(client, m, ["quoted"]);
+        if (!buffer) return await m.reply("Gagal mengunduh media sekali lihat.");
+
+        const extra = type === "audio" ? {
+            audio: true,
+            mimetype: "audio/mpeg"
+        } : undefined;
+        await client.sendMedia(m.chat, buffer, m.quoted?.text || "", m, extra);
     }
 };

@@ -1,17 +1,32 @@
-const util = require("node:util");
+import util from "node:util";
+import { monospace } from "../../lib/format.js";
 
-module.exports = {
-    name: /^==> |^=> /,
+export default {
+    name: "eval",
     type: "hears",
+    match: /^==> |^=> /,
     silentError: true,
-    code: async (ctx) => {
-        if (!ctx.sender.isOwner()) return;
-        const code = ctx.msg.body.slice(ctx.msg.body.startsWith("==> ") ? 4 : 3);
-        const result = await eval(ctx.msg.body.startsWith("==> ") ? `(async () => { ${code} })()` : code);
-        await ctx.reply(ctx.format.monospace(util.inspect(result, {
-            depth: null,
-            maxArrayLength: null,
-            maxStringLength: null
-        })));
+    run: async ({
+        client,
+        m,
+        db,
+        config,
+        commands,
+        isOwnerUser
+    }) => {
+        if (!isOwnerUser) return;
+
+        const isAsync = m.text.startsWith("==> ");
+        const code = m.text.slice(isAsync ? 4 : 3);
+        const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
+
+        const result = isAsync ? await new AsyncFunction("client", "m", "db", "config", "commands", code)(client, m, db, config, commands) : await new Function("client", "m", "db", "config", "commands", `return (${code})`)(client, m, db, config, commands);
+
+        const formatted = util.inspect(result, {
+            depth: 2,
+            maxArrayLength: 100,
+            maxStringLength: 2000
+        });
+        await m.reply(monospace(formatted));
     }
 };

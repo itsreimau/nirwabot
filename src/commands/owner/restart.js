@@ -1,26 +1,35 @@
-const config = require("../../config");
-const path = require("node:path");
-const { exec } = require("node:child_process");
+import { exec } from "node:child_process";
+import { basename } from "node:path";
 
-module.exports = {
+export default {
     name: "restart",
     aliases: ["r"],
     category: "owner",
     permissions: {
         owner: true
     },
-    code: async (ctx) => {
-        if (!process.env.PM2_HOME) return await ctx.reply(ctx.format.info("Tidak di PM2, restart manual."));
-        const waitMsg = await ctx.reply(ctx.format.info(config.msg.wait));
-        const botDb = ctx.db.bot;
-        botDb.restart = {
-            id: ctx.id,
-            key: waitMsg.key,
+    run: async ({
+        client,
+        m,
+        db,
+        config
+    }) => {
+        await m.reply("Memulai ulang bot...");
+
+        db.settings.restart = {
+            chat: m.chat,
             timestamp: Date.now(),
-            readyAt: ctx.me.readyAt
+            readyAt: config.readyAt
         };
-        botDb.save();
-        const procName = process.env.name || path.basename(process.cwd());
-        exec(`pm2 restart "${procName.replace(/"/g, "")}"`);
+        db.save();
+        await db.flush();
+
+        if (process.env.PM2_HOME) {
+            const procName = (process.env.name || basename(process.cwd())).replace(/"/g, "");
+            return exec(`pm2 restart "${procName}"`);
+        }
+
+        await client.disconnect().catch(() => {});
+        process.exit(0);
     }
 };

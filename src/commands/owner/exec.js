@@ -1,14 +1,29 @@
-const util = require("node:util");
-const { exec } = require("node:child_process");
+import { exec } from "node:child_process";
+import util from "node:util";
+import { monospace } from "../../lib/format.js";
 
-module.exports = {
-    name: /^\$ /,
+const execAsync = util.promisify(exec);
+
+export default {
+    name: "exec",
     type: "hears",
+    match: /^\$ /,
     silentError: true,
-    code: async (ctx) => {
-        if (!ctx.sender.isOwner()) return;
-        const command = ctx.msg.body.slice(2);
-        const output = await util.promisify(exec)(command);
-        await ctx.reply(ctx.format.monospace(output.stdout || output.stderr || "(no output)"));
+    run: async ({
+        m,
+        isOwnerUser
+    }) => {
+        if (!isOwnerUser) return;
+
+        const command = m.text.slice(2).trim();
+        if (!command) return;
+
+        const {
+            stdout,
+            stderr
+        } = await execAsync(command, {
+            timeout: 60_000
+        });
+        await m.reply(monospace(stdout || stderr || "(no output)"));
     }
 };

@@ -1,4 +1,6 @@
-module.exports = {
+import { requireText } from "../../lib/helpers.js";
+
+export default {
     name: "setdescription",
     aliases: ["setdesc"],
     category: "group",
@@ -7,10 +9,20 @@ module.exports = {
         botAdmin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("by itsreimau");
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "Deskripsi grup baru", {
+            prefix,
+            command
+        });
         if (!input) return;
-        await ctx.group().updateDescription(input);
-        await ctx.reply(ctx.format.info("Deskripsi grup diubah."));
+
+        await client.group.setDescription(m.chat, input);
+        await m.reply("Deskripsi grup diubah.");
     }
 };

@@ -1,11 +1,5 @@
-const config = require("../../config");
-
-const usage = {
-    example: "https://www.youtube.com/watch?v=0Uhh62MUEic -d",
-    flags: {
-        "-d": "Kirim sebagai dokumen"
-    }
-};
+import { createUrl, request } from "../../lib/api.js";
+import { parseFlag, replyMedia, requireUrl } from "../../lib/helpers.js";
 
 function createYoutubeCommand({
     name,
@@ -19,28 +13,39 @@ function createYoutubeCommand({
         name,
         aliases,
         category: "downloader",
-        useAxios: true,
-        code: async (ctx) => {
-            const flag = ctx.flag({
+        run: async ({
+            client,
+            m,
+            text,
+            prefix,
+            command
+        }) => {
+            const flag = parseFlag(text, {
                 document: {
                     type: "boolean",
                     short: "d",
                     default: false
                 }
             });
-            const url = await ctx.requireUrl(usage.example, {
-                url: flag.input,
-                flags: usage.flags
+
+            const url = await requireUrl(m, flag.input, "https://www.youtube.com/watch?v=0Uhh62MUEic -d", {
+                prefix,
+                command,
+                flags: {
+                    "-d": "Kirim sebagai dokumen"
+                }
             });
             if (!url) return;
 
-            const apiUrl = ctx.api.createUrl(apiName, endpoint, {
+            const apiUrl = createUrl(apiName, endpoint, {
                 url
             });
-            const result = (await ctx.request.get(apiUrl)).data?.result;
+            const res = await request.get(apiUrl);
+            const result = res.data?.result;
             const mediaUrl = result?.[urlField];
-            if (!mediaUrl) return await ctx.reply(ctx.format.info(config.msg.notFound));
-            await ctx.helper.replyMedia(ctx, {
+            if (!mediaUrl) return await m.reply("Media tidak ditemukan.");
+
+            await replyMedia(client, m, {
                 url,
                 mediaUrl,
                 title: result.title,
@@ -51,7 +56,7 @@ function createYoutubeCommand({
     };
 }
 
-module.exports = [createYoutubeCommand({
+export default [createYoutubeCommand({
     name: "youtubeaudio",
     aliases: ["yta", "ytaudio", "ytmp3"],
     apiName: "nexray",

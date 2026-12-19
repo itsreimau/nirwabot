@@ -1,19 +1,24 @@
-module.exports = [{
+import { getJidUser } from "../../lib/helpers.js";
+
+export default [{
     name: "tagall",
     category: "group",
     permissions: {
         admin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = ctx.text || ctx.quoted?.body;
-        const members = await ctx.group().members();
-        const mentions = members.map(member => member.id);
-        const text = mentions.map(id => `@${ctx.getId(id)}`).join(" ");
-        await ctx.reply({
-            text: `${input || `>ᴗ< ${ctx.format.italic("Halo, Dunia!")}`}\n` +
-                `${"\u200E".repeat(4001)}\n` +
-                text,
+    run: async ({
+        client,
+        m,
+        text,
+        metadata
+    }) => {
+        const input = (text || "").trim() || m.quoted?.text || "Halo semua!";
+        const participants = metadata?.participants || (await client.group.queryGroupMetadata(m.chat)).participants || [];
+        const mentions = participants.map(p => p.jid || p.lid || p.phoneNumber).filter(Boolean);
+        const list = mentions.map(id => `@${getJidUser(id)}`).join(" ");
+
+        await client.sendText(m.chat, `${input}\n${"\u200E".repeat(4001)}\n${list}`, m, {
             mentions
         });
     }
@@ -25,10 +30,13 @@ module.exports = [{
         admin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = ctx.text || ctx.quoted?.body;
-        await ctx.reply({
-            text: input || `>ᴗ< ${ctx.format.italic("Halo, Dunia!")}`,
+    run: async ({
+        client,
+        m,
+        text
+    }) => {
+        const input = (text || "").trim() || m.quoted?.text || "Halo semua!";
+        await client.sendText(m.chat, input, m, {
             mentionAll: true
         });
     }
@@ -38,10 +46,13 @@ module.exports = [{
     permissions: {
         group: true
     },
-    code: async (ctx) => {
-        await ctx.reply({
-            text: `@${ctx.getId(ctx.sender.jid)}`,
-            mentions: [ctx.sender.jid]
+    run: async ({
+        client,
+        m
+    }) => {
+        const senderJid = m.senderLid || m.sender;
+        await client.sendText(m.chat, `@${getJidUser(senderJid)}`, m, {
+            mentions: [senderJid]
         });
     }
 }];

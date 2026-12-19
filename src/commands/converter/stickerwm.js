@@ -1,27 +1,41 @@
-const config = require("../../config");
+import { downloadMedia, requireMedia, usage } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "stickerwm",
     aliases: ["take", "swm", "stikerwm"],
     category: "converter",
-    code: async (ctx) => {
-        const input = ctx.text;
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command,
+        config
+    }) => {
+        const input = (text || "").trim();
         if (!input)
-            return await ctx.usage({
+            return await usage(m, {
+                prefix,
+                command,
                 actions: ["send", "reply"],
                 types: ["text", "sticker"],
-                example: "stiker saya|itsreimau"
+                example: "stiker saya|nirwabot"
             });
-        if (!await ctx.requireMedia(["sticker"], ["quoted"])) return;
 
-        const buffer = await ctx.downloadMedia();
-        if (!buffer) return await ctx.reply(ctx.format.info(config.msg.error));
+        const media = await requireMedia(m, ["sticker"], {
+            prefix,
+            command,
+            sources: ["quoted"]
+        });
+        if (!media) return;
+
+        const buffer = await downloadMedia(client, m, ["quoted"]);
+        if (!buffer) return await m.reply("Gagal mengunduh stiker.");
+
         const [packname, author] = input.split("|");
-        await ctx.reply({
-            sticker: buffer
-        }, {
-            pack: packname || config.sticker.packname,
-            author: author || config.sticker.author
+        await client.sendSticker(m.chat, buffer, m, {
+            name: packname?.trim() || config.stickerPack,
+            publisher: author?.trim() || config.stickerAuthor
         });
     }
 };

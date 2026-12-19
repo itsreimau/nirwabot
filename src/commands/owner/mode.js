@@ -1,27 +1,45 @@
+import { inlineCode } from "../../lib/format.js";
+import { requireText } from "../../lib/helpers.js";
+
 const validModes = ["premium", "group", "private", "public", "self"];
 
-module.exports = {
+const listText = [
+    "- public (Bot merespons di semua chat)",
+    "- self (Bot hanya merespons owner)",
+    "- group (Bot hanya merespons di grup)",
+    "- private (Bot hanya merespons di chat pribadi)",
+    "- premium (Bot hanya merespons owner & user premium)"
+].join("\n");
+
+export default {
     name: "mode",
     aliases: ["m"],
     category: "owner",
     permissions: {
         owner: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("self", {
+    run: async ({
+        m,
+        text,
+        prefix,
+        command,
+        db
+    }) => {
+        const input = await requireText(m, text, "self", {
+            prefix,
+            command,
             allowQuoted: false,
-            notes: [
-                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
-            ]
+            notes: [`Ketik ${inlineCode(`${prefix}${command} list`)} untuk daftar mode`]
         });
         if (!input) return;
-        if (input.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "mode"));
 
         const mode = input.toLowerCase();
-        if (!validModes.includes(mode)) return await ctx.reply(ctx.format.info(`Mode "${input}" tidak valid.`));
-        const botDb = ctx.db.bot;
-        botDb.mode = mode;
-        botDb.save();
-        await ctx.reply(ctx.format.info(`Mode diubah ke ${input}.`));
+        if (mode === "list") return await m.reply(`Mode saat ini: ${db.settings.mode}\n\n${listText}`);
+
+        if (!validModes.includes(mode)) return await m.reply(`Mode "${input}" tidak valid.`);
+
+        db.settings.mode = mode;
+        db.save();
+        await m.reply(`Mode diubah ke ${mode}.`);
     }
 };

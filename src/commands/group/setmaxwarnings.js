@@ -1,4 +1,6 @@
-module.exports = {
+import { usage } from "../../lib/helpers.js";
+
+export default {
     name: "setmaxwarnings",
     aliases: ["setmaxwarn"],
     category: "group",
@@ -7,16 +9,24 @@ module.exports = {
         botAdmin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = Number(ctx.args[0]);
-        if (!Number.isInteger(input) || input < 1)
-            return await ctx.usage({
-                example: "8"
+    run: async ({
+        m,
+        args,
+        prefix,
+        command,
+        db
+    }) => {
+        const value = Number(args[0]);
+        if (!Number.isInteger(value) || value < 1)
+            return await usage(m, {
+                prefix,
+                command,
+                example: "3"
             });
 
-        const groupDb = ctx.db.group;
-        groupDb.maxwarnings = input;
-        groupDb.save();
-        await ctx.reply(ctx.format.info("Max warnings diubah."));
+        const group = db.getGroup(m.chat);
+        group.maxWarnings = value;
+        db.save();
+        await m.reply(`Max warnings diubah ke ${value}.`);
     }
 };

@@ -1,4 +1,6 @@
-module.exports = [{
+import { getJidUser, getTarget, isGroupOwner, usage } from "../../lib/helpers.js";
+
+export default [{
     name: "add",
     category: "group",
     permissions: {
@@ -7,16 +9,29 @@ module.exports = [{
         group: true,
         restrict: true
     },
-    code: async (ctx) => {
-        const target = await ctx.target(["text"]);
-        if (!target.id) return await ctx.usage({
-            example: "6281234567891"
-        });
-        const isOnWhatsApp = await ctx.core.onWhatsApp(target.id);
-        if (!isOnWhatsApp?.[0]?.exists) return await ctx.reply(ctx.format.info("Akun tidak ada di WhatsApp."));
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command
+    }) => {
+        const target = await getTarget(client, m, args, ["text"]);
+        if (!target.id)
+            return await usage(m, {
+                prefix,
+                command,
+                example: "6281234567891"
+            });
 
-        await ctx.group().add(target.id);
-        await ctx.reply(ctx.format.info("Ditambahkan."));
+        const digits = getJidUser(target.id);
+        const lookup = await client.profile.getLidsByPhoneNumbers([digits]).catch(() => []);
+        if (lookup?.[0]?.status === "out") return await m.reply("Akun tidak terdaftar di WhatsApp.");
+
+        const res = await client.group.addParticipants(m.chat, [target.id]);
+        const first = res?.[0];
+        if (first && first.status !== "ok") return await m.reply(`Gagal menambahkan (${first.code}).`);
+        await m.reply("Anggota ditambahkan.");
     }
 }, {
     name: "kick",
@@ -28,15 +43,26 @@ module.exports = [{
         group: true,
         restrict: true
     },
-    code: async (ctx) => {
-        const target = await ctx.target(["quoted", "mentioned"]);
-        if (!target.id) return await ctx.usage({
-            example: "@6281234567891",
-            notes: ["Balas/quote pesan target."]
-        });
-        if (await ctx.group().isOwner(target.id)) return await ctx.reply(ctx.format.info("Dia owner grup."));
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command,
+        metadata
+    }) => {
+        const target = await getTarget(client, m, args, ["quoted", "mentioned"]);
+        if (!target.id)
+            return await usage(m, {
+                prefix,
+                command,
+                example: "@6281234567891",
+                notes: ["Balas/quote pesan target atau tag target."],
+            });
 
-        await ctx.group().kick(target.id);
-        await ctx.reply(ctx.format.info("Dikeluarkan."));
+        if (isGroupOwner(metadata, target.id)) return await m.reply("Tidak bisa mengeluarkan owner grup.");
+
+        await client.group.removeParticipants(m.chat, [target.id]);
+        await m.reply("Anggota dikeluarkan.");
     }
 }];

@@ -1,6 +1,22 @@
-const validOptions = ["antiaudio", "antidocument", "antiimage", "antisticker", "antivideo", "antigcsw", "antilink", "antispam", "antitagsw", "antitoxic", "autokick", "welcome"];
+import { inlineCode, ucwords } from "../../lib/format.js";
+import { requireText } from "../../lib/helpers.js";
 
-module.exports = {
+const options = {
+    antiaudio: "Anti audio",
+    antidocument: "Anti dokumen",
+    antiimage: "Anti gambar",
+    antisticker: "Anti stiker",
+    antivideo: "Anti video",
+    antigcsw: "Anti group status",
+    antilink: "Anti link",
+    antispam: "Anti spam",
+    antitagsw: "Anti tag status",
+    antitoxic: "Anti toxic",
+    autokick: "Keluarkan otomatis saat melanggar opsi anti",
+    welcome: "Sambutan anggota masuk/keluar"
+};
+
+export default {
     name: "setoption",
     aliases: ["setopt"],
     category: "group",
@@ -9,24 +25,43 @@ module.exports = {
         botAdmin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("antilink", {
+    run: async ({
+        m,
+        text,
+        prefix,
+        command,
+        db
+    }) => {
+        const input = await requireText(m, text, "antilink", {
+            prefix,
+            command,
             allowQuoted: false,
             notes: [
-                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`,
-                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} status`)} untuk status`
+                `Ketik ${inlineCode(`${prefix}${command} list`)} untuk daftar`,
+                `Ketik ${inlineCode(`${prefix}${command} status`)} untuk status`
             ]
         });
         if (!input) return;
-        if (input.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "setoption"));
-        if (input.toLowerCase() === "status") return await ctx.reply(validOptions.map(opt => `❖ ${ctx.format.ucwords(opt)}: ${ctx.db.group.option[opt] ? "Aktif" : "Nonaktif"}`).join("\n"));
 
-        const setKey = input.toLowerCase();
-        if (!validOptions.includes(setKey)) return await ctx.reply(ctx.format.info(`Opsi ${ctx.format.inlineCode(input)} tidak valid.`));
-        const groupDb = ctx.db.group;
-        const newStatus = !groupDb.option[setKey];
-        groupDb.option[setKey] = newStatus;
-        groupDb.save();
-        await ctx.reply(ctx.format.info(`Opsi ${ctx.format.inlineCode(input)} ${newStatus ? "diaktifkan" : "dinonaktifkan"}.`));
+        const group = db.getGroup(m.chat);
+        group.options ||= {};
+
+        const normalized = input.toLowerCase().replace(/-/g, "");
+        if (normalized === "list") {
+            const list = Object.entries(options).map(([k, desc]) => `- ${k} (${desc})`);
+            return await m.reply(list.join("\n"));
+        }
+
+        if (normalized === "status") {
+            const status = Object.keys(options).map(opt => `- ${ucwords(opt)}: ${group.options[opt] ? "Aktif" : "Nonaktif"}`);
+            return await m.reply(status.join("\n"));
+        }
+
+        if (!(normalized in options)) return await m.reply(`Opsi "${input}" tidak valid.`);
+
+        const nextState = !group.options[normalized];
+        group.options[normalized] = nextState;
+        db.save();
+        await m.reply(`Opsi ${normalized} ${nextState ? "diaktifkan" : "dinonaktifkan"}.`);
     }
 };

@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     name: "link",
     aliases: ["gclink", "grouplink"],
     category: "group",
@@ -6,8 +6,11 @@ module.exports = {
         botAdmin: true,
         group: true
     },
-    code: async (ctx) => {
-        const code = await ctx.group().inviteCode();
-        await ctx.reply(`https://chat.whatsapp.com/${code}`);
+    run: async ({
+        client,
+        m
+    }) => {
+        const code = await client.group.queryInviteCode(m.chat);
+        await m.reply(`https://chat.whatsapp.com/${code}`);
     }
 };

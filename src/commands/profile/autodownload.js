@@ -1,12 +1,15 @@
-module.exports = {
+export default {
     name: "autodownload",
     aliases: ["autodl"],
     category: "profile",
-    code: async (ctx) => {
-        const senderDb = ctx.db.user;
-        const newStatus = !senderDb.autodownload;
-        senderDb.autodownload = newStatus;
-        senderDb.save();
-        await ctx.reply(ctx.format.info(`Auto download ${newStatus ? "aktif" : "nonaktif"}.`));
+    run: async ({
+        m,
+        db
+    }) => {
+        const senderKey = m.senderLid || m.sender;
+        const user = db.getUser(senderKey, m.pushName);
+        user.autodl = !user.autodl;
+        db.save();
+        await m.reply(`Auto-download ${user.autodl ? "diaktifkan" : "dinonaktifkan"}.`);
     }
 };

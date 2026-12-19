@@ -1,14 +1,21 @@
-module.exports = {
+import { convertWebp } from "../../lib/helpers.js";
+
+export default {
     name: "togif",
     category: "converter",
-    useAxios: true,
-    code: async (ctx) => {
-        const result = await ctx.helper.convertWebp(ctx, "gif");
-        if (!result) return;
-        await ctx.reply({
-            video: {
-                url: result
-            },
+    run: async ({
+        client,
+        m,
+        prefix,
+        command
+    }) => {
+        const resultUrl = await convertWebp(client, m, "gif", {
+            prefix,
+            command
+        });
+        if (!resultUrl) return;
+
+        await client.sendMedia(m.chat, resultUrl, "", m, {
             gifPlayback: true
         });
     }

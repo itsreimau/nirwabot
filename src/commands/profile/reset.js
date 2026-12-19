@@ -1,27 +1,35 @@
-module.exports = {
+export default {
     name: "reset",
     category: "profile",
     permissions: {
         private: true
     },
-    code: async (ctx) => {
-        const input = ctx.args[0]?.toLowerCase();
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command,
+        db
+    }) => {
+        const input = args[0]?.toLowerCase();
+        const senderKey = m.senderLid || m.sender;
+
         if (input === "y") {
-            ctx.db.users.reset(user => ctx.helper.areJidsSameUser(user.id, ctx.sender.jid));
-            return await ctx.reply(ctx.format.info("Database direset."));
+            db.resetUser(senderKey);
+            return await m.reply("Data Anda direset.");
         }
-        if (input === "n") {
-            return await ctx.reply(ctx.format.info("Reset dibatalkan."));
-        }
-        await ctx.reply({
-            text: ctx.format.info("Reset database? Data akan hilang permanen."),
-            buttons: [{
-                text: "Ya",
-                id: `${ctx.used.prefix + ctx.used.command} y`
-            }, {
-                text: "Tidak",
-                id: `${ctx.used.prefix + ctx.used.command} n`
-            }]
-        });
+
+        if (input === "n") return await m.reply("Reset dibatalkan.");
+
+        await client.sendInteractive(m.chat, [{
+            text: "Ya",
+            id: `${prefix}${command} y`
+        }, {
+            text: "Tidak",
+            id: `${prefix}${command} n`
+        }], m, {
+            text: "Reset data profil Anda? Data akan hilang permanen."
+        }).catch(async () => await m.reply(`Reset data profil Anda? Ketik ${prefix}${command} y untuk lanjut.`));
     }
 };

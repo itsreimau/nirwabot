@@ -1,3 +1,6 @@
+import { inlineCode } from "../../lib/format.js";
+import { getTarget, isSameJid, usage } from "../../lib/helpers.js";
+
 function createPendingCommand({
     name,
     method,
@@ -13,40 +16,50 @@ function createPendingCommand({
             botAdmin: true,
             group: true
         },
-        code: async (ctx) => {
-            if (ctx.args[0]?.toLowerCase() === "all") {
-                const pendings = await ctx.group().pendingMembers();
-                if (!pendings.length) return await ctx.reply(ctx.format.info("Tidak ada pending."));
-                const allJids = pendings.map(pending => pending.lid);
-                await ctx.group()[method](allJids);
-                return await ctx.reply(ctx.format.info(`${allReply} (${allJids.length}).`));
+        run: async ({
+            client,
+            m,
+            args,
+            prefix,
+            command
+        }) => {
+            const pendings = await client.group.queryMembershipApprovalRequests(m.chat);
+
+            if (args[0]?.toLowerCase() === "all") {
+                if (!pendings.length) return await m.reply("Tidak ada anggota pending.");
+                const allJids = pendings.map(p => p.jid);
+                await client.group[method](m.chat, allJids);
+                return await m.reply(`${allReply} (${allJids.length}).`);
             }
 
-            const target = await ctx.target(["text"]);
+            const target = await getTarget(client, m, args, ["text"]);
             if (!target.id)
-                return await ctx.usage({
+                return await usage(m, {
+                    prefix,
+                    command,
                     example: "6281234567891",
-                    notes: [`Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} all`)} ${allNote}`]
+                    notes: [`Ketik ${inlineCode(`${prefix}${command} all`)} ${allNote}`],
                 });
-            const pendings = await ctx.group().pendingMembers();
-            if (!pendings.some(pending => ctx.helper.areJidsSameUser(pending.lid, target.id))) return await ctx.reply(ctx.format.info("Tidak ada di daftar pending."));
 
-            await ctx.group()[method](target.id);
-            await ctx.reply(ctx.format.info(singleReply));
+            const match = pendings.find(p => isSameJid(p.jid, target.id));
+            if (!match) return await m.reply("Tidak ada di daftar pending.");
+
+            await client.group[method](m.chat, [match.jid]);
+            await m.reply(singleReply);
         }
     };
 }
 
-module.exports = [createPendingCommand({
+export default [createPendingCommand({
     name: "approve",
-    method: "approvePendingMembers",
+    method: "approveMembershipRequests",
     allNote: "untuk menyetujui semua",
-    allReply: "Disetujui semua",
-    singleReply: "Disetujui."
+    allReply: "Semua permintaan disetujui",
+    singleReply: "Permintaan disetujui."
 }), createPendingCommand({
     name: "reject",
-    method: "rejectPendingMembers",
+    method: "rejectMembershipRequests",
     allNote: "untuk menolak semua",
-    allReply: "Ditolak semua",
-    singleReply: "Ditolak."
+    allReply: "Semua permintaan ditolak",
+    singleReply: "Permintaan ditolak."
 })];

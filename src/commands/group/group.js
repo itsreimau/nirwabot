@@ -1,4 +1,18 @@
-module.exports = {
+import { inlineCode } from "../../lib/format.js";
+import { requireText } from "../../lib/helpers.js";
+
+const groupOptions = [
+    "open (Buka grup)",
+    "close (Tutup grup)",
+    "lock (Kunci edit info grup)",
+    "unlock (Buka kunci edit info grup)",
+    "approve (Aktifkan persetujuan masuk)",
+    "disapprove (Nonaktifkan persetujuan masuk)",
+    "invite (Semua anggota bisa menambah anggota)",
+    "restrict (Hanya admin yang bisa menambah anggota)"
+];
+
+export default {
     name: "group",
     aliases: ["g"],
     category: "group",
@@ -7,29 +21,39 @@ module.exports = {
         botAdmin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("open", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "open", {
+            prefix,
+            command,
             allowQuoted: false,
-            notes: [
-                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} list`)} untuk daftar`
-            ]
+            notes: [`Ketik ${inlineCode(`${prefix}${command} list`)} untuk daftar`]
         });
         if (!input) return;
-        if (input.toLowerCase() === "list") return await ctx.reply(await ctx.list.get(ctx, "group"));
 
-        const actionMap = {
-            open: () => ctx.group().open(),
-            close: () => ctx.group().close(),
-            lock: () => ctx.group().lock(),
-            unlock: () => ctx.group().unlock(),
-            approve: () => ctx.group().joinApproval("on"),
-            disapprove: () => ctx.group().joinApproval("off"),
-            invite: () => ctx.group().membersCanAddMemberMode("on"),
-            restrict: () => ctx.group().membersCanAddMemberMode("off")
+        const key = input.toLowerCase();
+        if (key === "list") return await m.reply(groupOptions.map(o => `- ${o}`).join("\n"));
+
+        const actions = {
+            open: () => client.group.setSetting(m.chat, "announcement", false),
+            close: () => client.group.setSetting(m.chat, "announcement", true),
+            lock: () => client.group.setSetting(m.chat, "restrict", true),
+            unlock: () => client.group.setSetting(m.chat, "restrict", false),
+            approve: () => client.group.setSetting(m.chat, "membership_approval_mode", true),
+            disapprove: () => client.group.setSetting(m.chat, "membership_approval_mode", false),
+            invite: () => client.group.setMemberAddMode(m.chat, "all_member_add"),
+            restrict: () => client.group.setMemberAddMode(m.chat, "admin_add")
         };
-        const action = actionMap[input.toLowerCase()];
-        if (!action) return await ctx.reply(ctx.format.info(`Setelan "${input}" tidak valid.`));
+
+        const action = actions[key];
+        if (!action) return await m.reply(`Setelan "${input}" tidak valid.`);
+
         await action();
-        await ctx.reply(ctx.format.info("Setelan grup diubah."));
+        await m.reply("Setelan grup diubah.");
     }
 };

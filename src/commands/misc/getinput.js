@@ -1,10 +1,21 @@
-module.exports = {
+import { requireText } from "../../lib/helpers.js";
+
+export default {
     name: "getinput",
     aliases: ["input"],
     category: "misc",
-    code: async (ctx) => {
-        const input = await ctx.requireText("rei ayanami");
+    run: async ({
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "rei ayanami", {
+            prefix,
+            command
+        });
         if (!input) return;
-        await ctx.reply(input);
-    }
+
+        await m.reply(input);
+    },
 };

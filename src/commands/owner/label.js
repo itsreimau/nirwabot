@@ -1,38 +1,60 @@
-const config = require("../../config");
+import { Utilities } from "@itsliaaa/starforge";
+import { inlineCode } from "../../lib/format.js";
+import { calculateDelays, getBroadcastableGroups, requireText } from "../../lib/helpers.js";
 
-module.exports = {
+async function editStatus(client, m, sent, text) {
+    if (!sent?.id) return;
+    const creds = client.getCredentials?.();
+    await client.message.send(m.chat, text, {
+        editKey: {
+            id: sent.id,
+            participant: m.isGroup ? creds?.meLid || creds?.meJid : undefined
+        },
+    }).catch(() => {});
+}
+
+export default {
     name: "label",
     aliases: ["tag"],
     category: "owner",
     permissions: {
         owner: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("bot wangsaf", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "bot wangsaf", {
+            prefix,
+            command,
             allowQuoted: false
         });
         if (!input) return;
-        if (input.length > 30) return await ctx.reply(ctx.format.info("Maks 30 karakter."));
 
-        const groupJids = (await ctx.helper.getBroadcastableGroups(ctx.core)).map(g => g.id);
-        if (!groupJids.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        const waitMsg = await ctx.reply(ctx.format.info(config.msg.wait));
-        const editProgress = async (text) => {
-            if (waitMsg?.key) await ctx.edit(ctx.format.info(text), waitMsg.key);
-        };
+        if (input.length > 30) return await m.reply("Maksimal 30 karakter.");
+
+        const groups = await getBroadcastableGroups(client);
+        const groupJids = groups.map(g => g.jid);
+        if (!groupJids.length) return await m.reply("Tidak ada grup yang ditemukan.");
+
+        const waitMsg = await m.reply("Tunggu...");
         const {
             delays
-        } = ctx.helper.calculateDelays(groupJids.length);
+        } = calculateDelays(groupJids.length);
         let updatedCount = 0;
+
         for (let i = 0; i < groupJids.length; i++) {
-            if (ctx.bot.isShuttingDown) break;
             try {
-                await ctx.core.updateMemberLabel(groupJids[i], input);
+                await client.updateMemberLabel(groupJids[i], input);
                 updatedCount++;
-                await editProgress(`Label diubah ke ${ctx.format.inlineCode(input)} di ${updatedCount}/${groupJids.length} grup.`);
-                await ctx.helper.delay(delays[i]);
+                await editStatus(client, m, waitMsg, `Label diubah ke ${inlineCode(input)} di ${updatedCount}/${groupJids.length} grup.`);
             } catch {}
+            if (i < groupJids.length - 1) await Utilities.delay(delays[i]);
         }
-        await editProgress(`Label diubah ke ${ctx.format.inlineCode(input)} di ${updatedCount}/${groupJids.length} grup.`);
+
+        await editStatus(client, m, waitMsg, `Selesai. Label diubah ke ${inlineCode(input)} di ${updatedCount}/${groupJids.length} grup.`);
     }
 };

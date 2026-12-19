@@ -1,4 +1,4 @@
-const config = require("../../config");
+import { getJidUser, getTimeInfo, isSameJid } from "../../lib/helpers.js";
 
 function createTopCommand(name, aliases, sortDirection) {
     return {
@@ -8,54 +8,69 @@ function createTopCommand(name, aliases, sortDirection) {
         permissions: {
             group: true
         },
-        code: async (ctx) => {
-            if (ctx.bot.flushActivity) ctx.bot.flushActivity();
-            const currentMembers = await ctx.group().members();
-            const currentMemberIds = (currentMembers || []).map(m => m.id);
-            const groupDb = ctx.db.group;
-            let members = groupDb.members || [];
-            let dirty = false;
+        run: async ({
+            client,
+            m,
+            db,
+            config,
+            metadata
+        }) => {
+            const group = db.getGroup(m.chat);
+            const currentMembers = metadata?.participants || (await client.group.queryGroupMetadata(m.chat)).participants || [];
+            const memberIds = currentMembers.map(p => p.jid || p.lid || p.phoneNumber).filter(Boolean);
+
             const {
-                yearMonth: currentMonth
-            } = ctx.helper.getTimeInfo();
-            if (groupDb.lastTopResetMonth && groupDb.lastTopResetMonth !== currentMonth) {
+                yearMonth
+            } = getTimeInfo(config.timeZone);
+            let members = group.members || [];
+            let dirty = false;
+
+            if (group.lastTopResetMonth && group.lastTopResetMonth !== yearMonth) {
                 members = members.map(member => ({
                     ...member,
                     sent: 0
                 }));
-                groupDb.lastTopResetMonth = currentMonth;
+                group.lastTopResetMonth = yearMonth;
                 dirty = true;
-            } else if (!groupDb.lastTopResetMonth) {
-                groupDb.lastTopResetMonth = currentMonth;
+            } else if (!group.lastTopResetMonth) {
+                group.lastTopResetMonth = yearMonth;
                 dirty = true;
             }
-            const filtered = members.filter(member => currentMemberIds.some(id => ctx.helper.areJidsSameUser(id, member.id)));
+
+            const filtered = members.filter(member => memberIds.some(id => isSameJid(id, member.id)));
             if (filtered.length !== members.length) {
                 members = filtered;
                 dirty = true;
             }
+
             if (dirty) {
-                groupDb.members = members;
-                groupDb.save();
+                group.members = members;
+                db.save();
             }
-            const ranked = members.filter(member => !ctx.helper.areJidsSameUser(member.id, ctx.me.lid)).sort((a, b) => sortDirection === "asc" ? a.sent - b.sent : b.sent - a.sent).slice(0, 10);
+
+            const creds = client.getCredentials?.();
+            const senderKey = m.senderLid || m.sender;
+
+            const ranked = members.filter(member => !isSameJid(member.id, creds?.meLid) && !isSameJid(member.id, creds?.meJid)).sort((a, b) => (sortDirection === "asc" ? a.sent - b.sent : b.sent - a.sent)).slice(0, 10);
+
+            if (!ranked.length) return await m.reply("Belum ada data aktivitas.");
+
             const mentions = [];
-            const text = ranked.map((member, idx) => {
-                const isSelf = ctx.helper.areJidsSameUser(member.id, ctx.sender.jid);
-                let displayName = member.pushName || ctx.getId(member.id);
+            const lines = ranked.map((member, idx) => {
+                const isSelf = isSameJid(member.id, senderKey);
+                let displayName = member.pushName || getJidUser(member.id);
                 if (isSelf) {
-                    displayName = `@${ctx.getId(member.id)}`;
+                    displayName = `@${getJidUser(member.id)}`;
                     mentions.push(member.id);
                 }
-                const prefix = idx < 3 ? "❖" : `❖ ${idx + 1}.`;
-                return `${prefix} ${displayName} - ${member.sent} pesan`;
-            }).join("\n");
-            await ctx.reply({
-                text: text.trim() || ctx.format.info(config.msg.notFound),
-                mentions
+                return `${idx + 1}. ${displayName} - ${member.sent} pesan`;
             });
+
+            await client.sendText(m.chat, lines.join("\n"), m, mentions.length ? {
+                mentions
+            } : undefined);
         }
     };
 }
 
-module.exports = [createTopCommand("topsider", ["sider"], "asc"), createTopCommand("topyapping", ["yapping"], "desc")];
+export default [createTopCommand("topsider", ["sider"], "asc"), createTopCommand("topyapping", ["yapping"], "desc")];

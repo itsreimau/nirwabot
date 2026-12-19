@@ -1,29 +1,43 @@
-const config = require("../../config");
+import { createUrl } from "../../lib/api.js";
+import { requireText } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "quotlychat",
     aliases: ["qc", "quotly"],
     category: "maker",
-    useAxios: true,
-    code: async (ctx) => {
-        const input = await ctx.requireText("get in the fucking robot, shinji!");
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command,
+        config
+    }) => {
+        const input = await requireText(m, text, "get in the fucking robot, shinji!", {
+            prefix,
+            command
+        });
         if (!input) return;
-        if (input.length > 1000) return await ctx.reply(ctx.format.info("Maks 1000 karakter."));
-        const source = !ctx.text && ctx.quoted ? ctx.quoted : ctx;
-        const profilePictureUrl = await ctx.core.profilePictureUrl(source.sender.jid).catch(() => "https://placehold.net/avatar.png");
-        const result = ctx.api.createUrl("nexray", "/maker/qc", {
+
+        if (input.length > 1000) return await m.reply("Maksimal 1000 karakter.");
+
+        const useQuoted = !text?.trim() && Boolean(m.quoted);
+        const sourceJid = useQuoted ? m.quoted.senderLid || m.quoted.sender : m.senderLid || m.sender;
+        const sourceName = useQuoted ? m.quoted.pushName || "Unknown" : m.pushName || "Unknown";
+
+        const pp = await client.profile.getProfilePicture(sourceJid, "image").catch(() => null);
+        const avatar = pp?.url || "https://placehold.net/avatar.png";
+
+        const resultUrl = createUrl("nexray", "/maker/qc", {
             text: input,
-            name: source.sender?.pushName || "Unknown",
-            avatar: profilePictureUrl,
+            name: sourceName,
+            avatar,
             color: "abu"
         });
-        await ctx.reply({
-            sticker: {
-                url: result
-            }
-        }, {
-            pack: config.sticker.packname,
-            author: config.sticker.author
+
+        await client.sendSticker(m.chat, resultUrl, m, {
+            name: config.stickerPack,
+            publisher: config.stickerAuthor
         });
     }
 };

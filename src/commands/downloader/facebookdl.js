@@ -1,23 +1,31 @@
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { bold } from "../../lib/format.js";
+import { requireUrl } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "facebookdl",
     aliases: ["facebook", "fb", "fbdl"],
     category: "downloader",
-    useAxios: true,
-    code: async (ctx) => {
-        const url = await ctx.requireUrl("https://www.facebook.com/reel/2796711250580249");
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command
+    }) => {
+        const url = await requireUrl(m, args[0], "https://www.facebook.com/reel/2796711250580249", {
+            prefix,
+            command
+        });
         if (!url) return;
-        const apiUrl = ctx.api.createUrl("zellrayy", "/download/facebook", {
+
+        const apiUrl = createUrl("zellrayy", "/download/facebook", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data?.result?.sd;
-        if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        await ctx.reply({
-            video: {
-                url: result
-            },
-            caption: `❖ ${ctx.format.bold("URL")}: ${url}`
-        });
+        const res = await request.get(apiUrl);
+        const mediaUrl = res.data?.result?.sd || res.data?.result?.hd;
+        if (!mediaUrl) return await m.reply("Media tidak ditemukan.");
+
+        await client.sendMedia(m.chat, mediaUrl, `${bold("URL")}: ${url}`, m);
     }
 };

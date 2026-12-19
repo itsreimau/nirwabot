@@ -1,63 +1,65 @@
-const config = require("../../config");
+import { detectMedia, downloadMedia, isValidUrl, usage } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "sticker",
     aliases: ["s", "stiker"],
     category: "converter",
-    code: async (ctx) => {
-        const flag = ctx.flag({
-            audio: {
-                type: "string",
-                short: "a",
-                default: ""
-            }
-        });
-        const type = ctx.isMedia(["image", "video"]);
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command,
+        config
+    }) => {
+        const type = detectMedia(m, ["image", "video"]);
         if (!type)
-            return await ctx.usage({
+            return await usage(m, {
+                prefix,
+                command,
                 actions: ["send", "reply"],
                 types: ["image", "video"],
                 example: "-a https://example.com/audio.mp3",
                 flags: {
-                    "-a": "Ambil audio langsung dari video (tanpa value)",
+                    "-a": "Ambil audio langsung dari video",
                     "-a <url>": "Audio dari URL eksternal"
                 }
             });
 
-        const buffer = await ctx.downloadMedia();
-        if (!buffer) return await ctx.reply(ctx.format.info(config.msg.error));
+        const tokens = (text || "").trim().split(/\s+/).filter(Boolean);
+        let audioFlag = false;
+        let audioUrl = null;
+        const restTokens = [];
 
-        if (!flag.audio) {
-            const [packname, author] = flag.input?.split("|") || [];
-            return await ctx.reply({
-                sticker: buffer
-            }, {
-                pack: packname || config.sticker.packname,
-                author: author || config.sticker.author
-            });
+        for (let i = 0; i < tokens.length; i++) {
+            const tok = tokens[i];
+            if (tok === "-a" || tok === "--audio") {
+                audioFlag = true;
+                const next = tokens[i + 1];
+                if (next && isValidUrl(next)) {
+                    audioUrl = next;
+                    i++;
+                }
+            } else {
+                restTokens.push(tok);
+            }
         }
 
-        if (typeof flag.audio === "string" && ctx.helper.isUrl(flag.audio))
-            return await ctx.core.sendStAudioMessage(ctx.id, {
-                [type]: buffer,
-                audioUrl: flag.audio,
-                audioOptions: {
-                    mimetype: "audio/m4a"
-                }
-            }, {
-                quoted: ctx.msg
-            });
+        const buffer = await downloadMedia(client, m);
+        if (!buffer) return await m.reply("Gagal mengunduh media.");
 
-        if (type !== "video") return await ctx.reply(ctx.format.info("Media harus video untuk ambil audio langsung, atau gunakan -a <url_audio>."));
+        const [packname, author] = restTokens.join(" ").split("|");
+        const stickerOpts = {
+            name: packname?.trim() || config.stickerPack,
+            publisher: author?.trim() || config.stickerAuthor
+        };
 
-        await ctx.core.sendStAudioMessage(ctx.id, {
-            video: buffer,
-            audio: buffer,
-            audioOptions: {
-                mimetype: "audio/m4a"
-            }
-        }, {
-            quoted: ctx.msg
-        });
+        if (audioFlag) {
+            if (audioUrl) stickerOpts.audio = audioUrl;
+            else if (type === "video") stickerOpts.audio = buffer;
+            else return await m.reply("Media harus video untuk ambil audio langsung, atau gunakan -a <url_audio>.");
+        }
+
+        await client.sendSticker(m.chat, buffer, m, stickerOpts);
     }
 };

@@ -1,27 +1,40 @@
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { bold } from "../../lib/format.js";
+import { requireUrl } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "instagramdl",
     aliases: ["ig", "igdl", "instagram"],
     category: "downloader",
-    useAxios: true,
-    code: async (ctx) => {
-        const url = await ctx.requireUrl("https://www.instagram.com/p/DVKVfnVjyep");
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command
+    }) => {
+        const url = await requireUrl(m, args[0], "https://www.instagram.com/p/DVKVfnVjyep", {
+            prefix,
+            command
+        });
         if (!url) return;
-        const apiUrl = ctx.api.createUrl("zellrayy", "/download/instagram", {
+
+        const apiUrl = createUrl("zellrayy", "/download/instagram", {
             url
         });
-        const items = (await ctx.request.get(apiUrl)).data?.result?.media;
-        if (!Array.isArray(items) || !items.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        const album = items.filter(res => res?.type && res?.url).map(res => ({
-            [res.type === "video" ? "video" : "image"]: {
-                url: res.url
-            }
-        }));
-        if (!album.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        await ctx.reply({
-            album,
-            caption: `❖ ${ctx.format.bold("URL")}: ${url}`
-        });
+        const res = await request.get(apiUrl);
+        const items = res.data?.result?.media;
+        if (!Array.isArray(items) || !items.length) return await m.reply("Media tidak ditemukan.");
+
+        const mediaItems = items.filter(item => item?.url);
+        if (!mediaItems.length) return await m.reply("Media tidak ditemukan.");
+
+        const caption = `${bold("URL")}: ${url}`;
+        if (mediaItems.length === 1) return await client.sendMedia(m.chat, mediaItems[0].url, caption, m);
+
+        await client.sendAlbum(m.chat, mediaItems.map((item, index) => ({
+            media: item.url,
+            caption: index === 0 ? caption : "",
+        })), m);
     }
 };

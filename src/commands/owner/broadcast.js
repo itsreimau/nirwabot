@@ -1,38 +1,53 @@
-const config = require("../../config");
+import { Utilities } from "@itsliaaa/starforge";
+import { formatDuration, inlineCode } from "../../lib/format.js";
+import { calculateDelays, detectMedia, downloadMedia, getBroadcastableGroups, requireText, usage } from "../../lib/helpers.js";
 
-const handleBlacklist = async (ctx, botDb, blacklist) => {
-    if (!ctx.isGroup()) return await ctx.reply(ctx.format.info(config.msg.group));
-    const index = blacklist.indexOf(ctx.id);
-    if (index > -1) blacklist.splice(index, 1);
-    else blacklist.push(ctx.id);
-    botDb.blacklistBroadcast = blacklist;
-    botDb.save();
-    return await ctx.reply(ctx.format.info(index > -1 ? "Grup dihapus dari blacklist." : "Grup ditambahkan ke blacklist."));
-};
+async function editStatus(client, m, sent, text) {
+    if (!sent?.id) return;
+    const creds = client.getCredentials?.();
+    await client.message.send(m.chat, text, {
+        editKey: {
+            id: sent.id,
+            participant: m.isGroup ? creds?.meLid || creds?.meJid : undefined
+        },
+    }).catch(() => {});
+}
 
-const runBroadcast = async (ctx, groupJids, buildPayload) => {
+async function handleBlacklist(m, db) {
+    if (!m.isGroup) return await m.reply("Hanya di grup.");
+    const blacklist = db.settings.blacklistBroadcast;
+    const idx = blacklist.indexOf(m.chat);
+    if (idx > -1) {
+        blacklist.splice(idx, 1);
+        db.save();
+        return await m.reply("Grup dihapus dari blacklist broadcast.");
+    }
+    blacklist.push(m.chat);
+    db.save();
+    await m.reply("Grup ditambahkan ke blacklist broadcast.");
+}
+
+async function runBroadcast(client, m, groupJids, sendToGroup) {
     const {
         delays,
         duration
-    } = ctx.helper.calculateDelays(groupJids.length);
-    const waitMsg = await ctx.reply(ctx.format.info(`Mengirim ke ${groupJids.length} grup, estimasi ${ctx.format.convertMsToDuration(duration)}`));
-    const editProgress = async (text) => {
-        if (waitMsg?.key) await ctx.edit(ctx.format.info(text), waitMsg.key);
-    };
+    } = calculateDelays(groupJids.length);
+    const waitMsg = await m.reply(`Mengirim ke ${groupJids.length} grup, estimasi ${formatDuration(duration)}.`);
+
     let sentCount = 0;
     for (let i = 0; i < groupJids.length; i++) {
-        if (ctx.bot.isShuttingDown) break;
         try {
-            await ctx.sendMessage(groupJids[i], buildPayload());
+            await sendToGroup(groupJids[i]);
             sentCount++;
-            await editProgress(`Terkirim ke ${sentCount}/${groupJids.length} grup.`);
-            await ctx.helper.delay(delays[i]);
+            await editStatus(client, m, waitMsg, `Terkirim ke ${sentCount}/${groupJids.length} grup.`);
         } catch {}
+        if (i < groupJids.length - 1) await Utilities.delay(delays[i]);
     }
-    await editProgress(`Terkirim ke ${sentCount}/${groupJids.length} grup.`);
-};
 
-module.exports = [{
+    await editStatus(client, m, waitMsg, `Selesai. Terkirim ke ${sentCount}/${groupJids.length} grup.`);
+}
+
+export default [{
     name: "broadcastgc",
     aliases: ["bc", "bcht", "bcgc", "broadcast"],
     category: "owner",
@@ -40,35 +55,51 @@ module.exports = [{
         owner: true,
         restrict: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("halo, dunia!", {
-            notes: [
-                `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} blacklist`)} untuk memasukkan grup ke blacklist (Hanya berfungsi pada grup)`
-            ]
+    run: async ({
+        client,
+        m,
+        args,
+        text,
+        prefix,
+        command,
+        db,
+        config
+    }) => {
+        const input = await requireText(m, text, "halo, dunia!", {
+            prefix,
+            command,
+            notes: [`Ketik ${inlineCode(`${prefix}${command} blacklist`)} untuk toggle blacklist grup`]
         });
         if (!input) return;
 
-        const botDb = ctx.db.bot;
-        const blacklist = botDb.blacklistBroadcast;
-        if (ctx.args[0]?.toLowerCase() === "blacklist") return await handleBlacklist(ctx, botDb, blacklist);
+        if (args[0]?.toLowerCase() === "blacklist") return await handleBlacklist(m, db);
 
-        const groupJids = (await ctx.helper.getBroadcastableGroups(ctx.core, blacklist)).map(g => g.id);
-        if (!groupJids.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        await runBroadcast(ctx, groupJids, () => ({
-            image: {
-                url: config.bot.thumbnail
-            },
-            caption: input,
-            mentionAll: ctx.used.command === "bcht",
-            footer: config.msg.footer,
-            buttons: [{
-                text: "Hubungi Owner",
-                id: `${ctx.used.prefix}owner`
+        const groups = await getBroadcastableGroups(client, db.settings.blacklistBroadcast);
+        const groupJids = groups.map(g => g.jid);
+        if (!groupJids.length) return await m.reply("Tidak ada grup target.");
+
+        const isHidetag = command === "bcht";
+        await runBroadcast(client, m, groupJids, async (groupJid) => {
+            if (isHidetag) {
+                const meta = await client.group.queryGroupMetadata(groupJid).catch(() => null);
+                const mentions = (meta?.participants || []).map(p => p.lid || p.jid).filter(Boolean);
+                return await client.sendText(groupJid, input, null, {
+                    mentions
+                });
+            }
+
+            await client.sendInteractive(groupJid, [{
+                text: "Owner",
+                id: `${prefix}owner`
             }, {
                 text: "Donasi",
-                id: `${ctx.used.prefix}donate`
-            }]
-        }));
+                id: `${prefix}donate`
+            }], null, {
+                media: config.botThumbnail,
+                text: input,
+                footer: config.botName
+            }).catch(async () => await client.sendText(groupJid, input));
+        });
     }
 }, {
     name: "broadcastgcsw",
@@ -78,38 +109,47 @@ module.exports = [{
         owner: true,
         restrict: true
     },
-    code: async (ctx) => {
-        const input = ctx.text || ctx.quoted?.body;
-        const type = ctx.isMedia(["image", "video"]);
-        if (!input && !type)
-            return await ctx.usage({
+    run: async ({
+        client,
+        m,
+        args,
+        text,
+        prefix,
+        command,
+        db,
+        config
+    }) => {
+        const input = (text || "").trim() || (m.quoted?.text || "").trim();
+        const mediaType = detectMedia(m, ["image", "video"]);
+
+        if (!input && !mediaType)
+            return await usage(m, {
+                prefix,
+                command,
                 example: "halo, dunia!",
-                notes: [
-                    `Ketik: ${ctx.format.inlineCode(`${ctx.used.prefix + ctx.used.command} blacklist`)} untuk memasukkan grup ke blacklist (Hanya berfungsi pada grup)`
-                ]
+                notes: [`Ketik ${inlineCode(`${prefix}${command} blacklist`)} untuk toggle blacklist grup`]
             });
 
-        const botDb = ctx.db.bot;
-        const blacklist = botDb.blacklistBroadcast;
-        if (ctx.args[0]?.toLowerCase() === "blacklist") return await handleBlacklist(ctx, botDb, blacklist);
+        if (args[0]?.toLowerCase() === "blacklist") return await handleBlacklist(m, db);
 
-        const groupJids = (await ctx.helper.getBroadcastableGroups(ctx.core, blacklist)).map(g => g.id);
-        if (!groupJids.length) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        const buffer = type ? await ctx.downloadMedia() : null;
-        if (type && !buffer) return await ctx.reply(ctx.format.info(config.msg.error));
-        const content = type ? {
-            [type]: buffer,
-            caption: input
-        } : {
-            text: input
+        const groups = await getBroadcastableGroups(client, db.settings.blacklistBroadcast);
+        const groupJids = groups.map(g => g.jid);
+        if (!groupJids.length) return await m.reply("Tidak ada grup target.");
+
+        const buffer = mediaType ? await downloadMedia(client, m) : null;
+        if (mediaType && !buffer) return await m.reply("Gagal mengunduh media.");
+
+        const opts = {
+            groupStatus: true,
+            closeFriends: {
+                name: config.botName,
+                emoji: "🏷️"
+            }
         };
-        await runBroadcast(ctx, groupJids, () => ({
-            ...content,
-            statusAudience: {
-                listName: config.bot.name,
-                listEmoji: "🏷️"
-            },
-            groupStatus: true
-        }));
+
+        await runBroadcast(client, m, groupJids, async (groupJid) => {
+            if (mediaType && buffer) await client.sendMedia(groupJid, buffer, input, null, null, opts);
+            else await client.sendText(groupJid, input, null, null, opts);
+        });
     }
 }];

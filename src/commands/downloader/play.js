@@ -1,11 +1,18 @@
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { bold } from "../../lib/format.js";
+import { parseFlag, requireText } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "play",
     category: "downloader",
-    useAxios: true,
-    code: async (ctx) => {
-        const flag = ctx.flag({
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const flag = parseFlag(text, {
             index: {
                 type: "string",
                 short: "i",
@@ -17,8 +24,10 @@ module.exports = {
                 default: "youtube"
             }
         });
-        const input = await ctx.requireText("one last kiss - hikaru utada -i 8 -s spotify", {
-            text: flag.input,
+
+        const input = await requireText(m, flag.input, "one last kiss - hikaru utada -i 0 -s spotify", {
+            prefix,
+            command,
             allowQuoted: false,
             flags: {
                 "-i <number>": "Indeks hasil",
@@ -30,30 +39,32 @@ module.exports = {
         const searchIndex = Math.max(0, Number(flag.index) || 0);
         const isSpotify = String(flag.source || "youtube").toLowerCase() === "spotify";
 
-        const searchApiUrl = ctx.api.createUrl("zellrayy", isSpotify ? "/search/spotify" : "/search/youtube", {
+        const searchApiUrl = createUrl("zellrayy", isSpotify ? "/search/spotify" : "/search/youtube", {
             q: input
         });
-        const searchResult = (await ctx.request.get(searchApiUrl)).data?.result?.[searchIndex];
+        const searchRes = await request.get(searchApiUrl);
+        const searchResult = searchRes.data?.result?.[searchIndex];
         const trackUrl = isSpotify ? searchResult?.spotifyUrl : searchResult?.url;
-        if (!trackUrl) return await ctx.reply(ctx.format.info(config.msg.notFound));
 
-        await ctx.reply(
-            `❖ ${ctx.format.bold("Judul")}: ${searchResult.title}\n` +
-            `❖ ${ctx.format.bold("Artis")}: ${isSpotify ? searchResult.artist : (searchResult.channel?.name || "Unknown")}\n` +
-            `❖ ${ctx.format.bold("URL")}: ${trackUrl}`
+        if (!trackUrl) return await m.reply("Tidak ditemukan.");
+
+        await m.reply(
+            [
+                `${bold("Judul")}: ${searchResult.title}`,
+                `${bold("Artis")}: ${isSpotify ? searchResult.artist : searchResult.channel?.name || "Unknown"}`
+                `${bold("URL")}: ${trackUrl}`
+            ].join("\n")
         );
 
-        const downloadApiUrl = ctx.api.createUrl("nexray", isSpotify ? "/downloader/spotify" : "/downloader/ytmp3", {
+        const downloadApiUrl = createUrl("nexray", isSpotify ? "/downloader/spotify" : "/downloader/ytmp3", {
             url: trackUrl
         });
-        const downloadUrl = (await ctx.request.get(downloadApiUrl)).data?.result?.url;
-        if (!downloadUrl) return await ctx.reply(ctx.format.info(config.msg.notFound));
+        const dlRes = await request.get(downloadApiUrl);
+        const downloadUrl = dlRes.data?.result?.url;
+        if (!downloadUrl) return await m.reply("Audio gagal diunduh.");
 
-        if (config.system.autoTypingOnCmd) await ctx.simulateTyping();
-        await ctx.reply({
-            audio: {
-                url: downloadUrl
-            },
+        await client.sendMedia(m.chat, downloadUrl, "", m, {
+            audio: true,
             mimetype: "audio/mpeg"
         });
     }

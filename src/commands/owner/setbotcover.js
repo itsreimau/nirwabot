@@ -1,17 +1,28 @@
-const config = require("../../config");
+import { downloadMedia, requireMedia } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "setbotcover",
     aliases: ["setcoverbot"],
     category: "owner",
     permissions: {
         owner: true
     },
-    code: async (ctx) => {
-        if (!await ctx.requireMedia(["image"])) return;
-        const buffer = await ctx.downloadMedia();
-        if (!buffer) return await ctx.reply(ctx.format.info(config.msg.error));
-        await ctx.core.updateCoverPhoto(buffer);
-        await ctx.reply(ctx.format.info("Cover bot diubah."));
+    run: async ({
+        client,
+        m,
+        prefix,
+        command
+    }) => {
+        const media = await requireMedia(m, ["image"], {
+            prefix,
+            command
+        });
+        if (!media) return;
+
+        const buffer = await downloadMedia(client, m);
+        if (!buffer) return await m.reply("Gagal mengunduh gambar.");
+
+        await client.business.updateCoverPhoto(buffer);
+        await m.reply("Foto sampul bot diubah.");
     }
 };

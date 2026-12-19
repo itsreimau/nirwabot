@@ -1,4 +1,5 @@
-const config = require("../../config");
+import { createUrl } from "../../lib/api.js";
+import { requireText } from "../../lib/helpers.js";
 
 function createBratCommand({
     name,
@@ -9,27 +10,34 @@ function createBratCommand({
         name,
         aliases,
         category: "maker",
-        useAxios: true,
-        code: async (ctx) => {
-            const input = await ctx.requireText("get in the fucking robot, shinji!");
+        run: async ({
+            client,
+            m,
+            text,
+            prefix,
+            command,
+            config
+        }) => {
+            const input = await requireText(m, text, "get in the fucking robot, shinji!", {
+                prefix,
+                command
+            });
             if (!input) return;
-            if (input.length > 1000) return await ctx.reply(ctx.format.info("Maks 1000 karakter."));
-            const result = ctx.api.createUrl("zellrayy", endpoint, {
+
+            if (input.length > 1000) return await m.reply("Maksimal 1000 karakter.");
+
+            const resultUrl = createUrl("zellrayy", endpoint, {
                 q: input
             });
-            await ctx.reply({
-                sticker: {
-                    url: result
-                }
-            }, {
-                pack: config.sticker.packname,
-                author: config.sticker.author
+            await client.sendSticker(m.chat, resultUrl, m, {
+                name: config.stickerPack,
+                publisher: config.stickerAuthor
             });
         }
     };
 }
 
-module.exports = [createBratCommand({
+export default [createBratCommand({
     name: "brat",
     aliases: ["br"],
     endpoint: "/maker/brat"

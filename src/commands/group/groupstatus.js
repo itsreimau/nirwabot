@@ -1,6 +1,6 @@
-const config = require("../../config");
+import { detectMedia, downloadMedia, usage } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "groupstatus",
     aliases: ["gcsw", "swgc", "upgcsw", "upswgc"],
     category: "group",
@@ -8,31 +8,39 @@ module.exports = {
         admin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = ctx.text || ctx.quoted?.body;
-        const type = ctx.isMedia(["image", "video"]);
-        if (!input && !type)
-            return await ctx.usage({
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = (text || "").trim() || m.quoted?.text || "";
+        const mediaType = detectMedia(m, ["image", "video"]);
+
+        if (!input && !mediaType)
+            return await usage(m, {
+                prefix,
+                command,
                 example: "halo, dunia!"
             });
 
-        const buffer = type ? await ctx.downloadMedia() : null;
-        if (type && !buffer) return await ctx.reply(ctx.format.info(config.msg.error));
-
-        const content = type ? {
-            [type]: buffer,
-            caption: input
-        } : {
-            text: input
+        const statusOpts = {
+            groupStatus: true,
+            closeFriends: {
+                name: m.pushName || "Admin",
+                emoji: "🏷️"
+            }
         };
-        await ctx.reply({
-            ...content,
-            statusAudience: {
-                listName: ctx.sender.pushName,
-                listEmoji: "🏷️"
-            },
-            groupStatus: true
-        });
-        await ctx.reply(ctx.format.info("Group status terkirim."));
+
+        if (mediaType) {
+            const buffer = await downloadMedia(client, m);
+            if (!buffer) return await m.reply("Gagal mengunduh media.");
+            await client.sendMedia(m.chat, buffer, input, null, null, statusOpts);
+        } else {
+            await client.sendText(m.chat, input, null, null, statusOpts);
+        }
+
+        await m.reply("Group status terkirim.");
     }
 };

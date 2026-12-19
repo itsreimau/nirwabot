@@ -1,23 +1,34 @@
-const config = require("../../config");
+import { request } from "../../lib/api.js";
+import { downloadMedia, requireMedia } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "toaudio",
     aliases: ["toaud", "tomp3"],
     category: "converter",
-    useAxios: true,
-    code: async (ctx) => {
-        if (!await ctx.requireMedia(["video"])) return;
-        const buffer = await ctx.downloadMedia();
-        if (!buffer) return await ctx.reply(ctx.format.info(config.msg.error));
-        const result = (await ctx.request.post("https://nekochii-converter.hf.space/mp4tomp3", {
+    run: async ({
+        client,
+        m,
+        prefix,
+        command
+    }) => {
+        const media = await requireMedia(m, ["video"], {
+            prefix,
+            command
+        });
+        if (!media) return;
+
+        const buffer = await downloadMedia(client, m);
+        if (!buffer) return await m.reply("Gagal mengunduh video.");
+
+        const res = await request.post("https://nekochii-converter.hf.space/mp4tomp3", {
             file: buffer.toString("base64"),
             json: true
-        }))?.data?.result;
-        if (!result) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        await ctx.reply({
-            audio: {
-                url: result
-            },
+        });
+        const audioUrl = res.data?.result;
+        if (!audioUrl) return await m.reply("Konversi audio gagal.");
+
+        await client.sendMedia(m.chat, audioUrl, "", m, {
+            audio: true,
             mimetype: "audio/mpeg"
         });
     }

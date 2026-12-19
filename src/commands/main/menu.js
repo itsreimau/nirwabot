@@ -1,135 +1,119 @@
-const config = require("../../config");
+import { bold, formatDuration, ucwords } from "../../lib/format.js";
+import { getJidUser, getUserStatus, isOwner } from "../../lib/helpers.js";
 
 const categories = {
-    ai: "Artificial Intelligence",
+    ai: "AI",
     converter: "Converter",
     downloader: "Downloader",
     group: "Group",
     maker: "Maker",
     profile: "Profile",
     search: "Search",
-    tool: "Tool",
+    tools: "Tools",
     owner: "Owner",
-    information: "Information",
-    misc: "Miscellaneous"
+    info: "Info",
+    misc: "Misc"
 };
 
-const formatPerms = (perms = {}) => {
-    let format = "";
-    if (perms.group) format += "Ⓖ";
-    if (perms.owner) format += "Ⓞ";
-    if (perms.premium) format += "Ⓟ";
-    if (perms.private) format += "ⓟ";
-    return format;
-};
+function formatPerms(perms = {}) {
+    let tag = "";
+    if (perms.group) tag += " [G]";
+    if (perms.owner) tag += " [O]";
+    if (perms.premium) tag += " [P]";
+    if (perms.private) tag += " [PC]";
+    return tag;
+}
 
-module.exports = {
+export default {
     name: "menu",
     aliases: ["allmenu", "help"],
     category: "main",
-    code: async (ctx) => {
-        const {
-            cmd
-        } = ctx.bot;
-        const getCommands = (categories) => {
-            const result = {};
-            const allCmds = Array.from(cmd.values());
-            for (const cat of categories) {
-                const filtered = allCmds.filter(c => c.category === cat).map(c => ({
-                    name: c.name,
-                    permissions: c.permissions || {}
-                }));
-                if (filtered.length > 0) result[cat] = filtered;
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command,
+        db,
+        config,
+        commands
+    }) => {
+        const input = args[0]?.toLowerCase();
+
+        if (input || command === "allmenu") {
+            const selectedCats = input === "all" || command === "allmenu" ? Object.keys(categories) : categories[input] ? [input] : [];
+
+            if (!selectedCats.length) return await m.reply("Kategori tidak ditemukan.");
+
+            const allCmds = Array.from(commands.values());
+            const sections = [];
+
+            for (const cat of selectedCats) {
+                const list = allCmds.filter(c => c.category === cat);
+                if (!list.length) continue;
+                const lines = list.map(c => `- ${prefix}${c.name}${formatPerms(c.permissions)}`);
+                sections.push(`${bold(categories[cat] || cat)}\n${lines.join("\n")}`);
             }
-            return result;
-        };
 
-        const input = ctx.args[0]?.toLowerCase();
-        if (input || ctx.used.command === "allmenu") {
-            const selectedCats = input === "all" || ctx.used.command === "allmenu" ? Object.keys(categories) : (categories[input] ? [input] : []);
-            const commandsData = getCommands(selectedCats);
-            if (!Object.keys(commandsData).length) return await ctx.reply(ctx.format.info("Kategori tidak ditemukan."));
+            if (!sections.length) return await m.reply("Belum ada perintah di kategori ini.");
 
-            let text = "";
-            for (const [key, list] of Object.entries(commandsData)) {
-                text += "╭┈┈┈┈┈┈ ♡\n" +
-                    `┊ ✦ — ${ctx.format.bold(categories[key] || key)}\n`;
-                for (const c of list) text += `┊ ❖ ${ctx.used.prefix + c.name} ${formatPerms(c.permissions)}\n`;
-                text += "╰┈┈┈┈┈┈\n\n";
-            }
-            text += "Ⓖ = grup | Ⓞ = owner | Ⓟ = premium | ⓟ = private\n";
+            const body = `${sections.join("\n\n")}\n\n[G] grup | [O] owner | [P] premium | [PC] private`;
 
-            const thumbnail = await ctx.helper.getJpegThumbnail(config.bot.thumbnail);
-            return await ctx.reply({
-                caption: text,
-                location: {
-                    degreesLatitude: 0,
-                    degreesLongitude: 0,
-                    name: config.bot.name,
-                    address: "Jangan lupa berdonasi agar bot tetap online.",
-                    ...(thumbnail && {
-                        jpegThumbnail: thumbnail
-                    })
-                },
-                buttons: [{
-                    text: "Hubungi Owner",
-                    id: `${ctx.used.prefix}owner`
-                }, {
-                    text: "Donasi",
-                    id: `${ctx.used.prefix}donate`
-                }]
-            });
-        }
-
-        const text = `✦ — Halo, @${ctx.getId(ctx.sender.jid)}! Saya ${config.bot.name} milik ${config.owner.name}.\n` +
-            "\n" +
-            `❖ ${ctx.format.bold("Status")}: ${ctx.helper.getUserStatus(ctx, ctx.db.user)}\n` +
-            "\n" +
-            `❖ ${ctx.format.bold("Mode")}: ${ctx.format.ucwords(ctx.db.bot.mode)}\n` +
-            `❖ ${ctx.format.bold("Uptime")}: ${ctx.format.convertMsToDuration(Date.now() - ctx.me.readyAt)}\n` +
-            `❖ ${ctx.format.bold("Database")}: ${ctx.db.users.totalEntries} user, ${ctx.db.groups.totalEntries} grup\n` +
-            `❖ ${ctx.format.bold("Library")}: Baileys (${ctx.helper.getBaileysVersion()})\n` +
-            "\n" +
-            `✧ ${ctx.format.italic("Donasi agar bot tetap online.")}`;
-
-        const rows = Object.keys(categories).map(category => ({
-            title: categories[category],
-            description: `Klik untuk melihat perintah ${categories[category]}`,
-            id: `${ctx.used.prefix + ctx.used.command} ${category}`
-        }));
-        rows.unshift({
-            title: "Semua Kategori",
-            description: "Klik untuk melihat semua perintah sekaligus",
-            id: `${ctx.used.prefix + ctx.used.command} all`
-        });
-
-        await ctx.reply({
-            image: {
-                url: config.bot.thumbnail
-            },
-            caption: text,
-            mentions: [ctx.sender.jid],
-            footer: config.msg.footer,
-            optionText: "Opsi",
-            optionTitle: "Pilih Opsi",
-            offerText: config.bot.name,
-            offerCode: config.system.customPairingCode,
-            offerUrl: config.bot.groupLink,
-            offerExpiration: Date.now() + 2592000000,
-            nativeFlow: [{
-                text: "Daftar Menu",
-                sections: [{
-                    title: "Pilih Kategori Menu",
-                    highlight_label: "🌕",
-                    rows
-                }]
-            }, {
-                text: "Hubungi Owner",
-                id: `${ctx.used.prefix}owner`
+            return await client.sendInteractive(m.chat, [{
+                text: "Owner",
+                id: `${prefix}owner`
             }, {
                 text: "Donasi",
-                id: `${ctx.used.prefix}donate`
+                id: `${prefix}donate`
+            }], m, {
+                text: body,
+                footer: config.botName
+            }).catch(async () => await m.reply(body));
+        }
+
+        const senderKey = m.senderLid || m.sender;
+        const isOwnerUser = isOwner(senderKey, config.ownerJids, m.fromMe);
+        const user = db.getUser(senderKey, m.pushName);
+
+        const summary = [
+            `Halo @${getJidUser(senderKey)}, saya ${config.botName}.`,
+            "",
+            `${bold("Status")}: ${getUserStatus(user, isOwnerUser)}`,
+            `${bold("Mode")}: ${ucwords(db.settings.mode)}`,
+            `${bold("Uptime")}: ${formatDuration(Date.now() - config.readyAt)}`,
+            `${bold("Database")}: ${Object.keys(db.users).length} user, ${Object.keys(db.groups).length} grup`
+        ].join("\n");
+
+        const rows = [{
+            title: "Semua Perintah",
+            description: "Lihat seluruh daftar perintah",
+            id: `${prefix}menu all`
+        }, ...Object.entries(categories).map(([key, label]) => ({
+            title: label,
+            description: `Perintah kategori ${label}`,
+            id: `${prefix}menu ${key}`
+        }))];
+
+        await client.sendInteractive(m.chat, [{
+            title: "Daftar Menu",
+            sections: [{
+                title: "Kategori",
+                rows
             }]
+        }, {
+            text: "Owner",
+            id: `${prefix}owner`
+        }, {
+            text: "Donasi",
+            id: `${prefix}donate`
+        }, ], m, {
+            media: config.botThumbnail,
+            text: summary,
+            footer: config.ownerName
+        }).catch(async () => {
+            await client.sendText(m.chat, `${summary}\n\nKetik ${prefix}menu all untuk melihat semua perintah.`, m, {
+                mentions: [senderKey]
+            });
         });
     }
 };

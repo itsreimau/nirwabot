@@ -1,6 +1,6 @@
-const config = require("../../config");
+import { requireUrl } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "join",
     aliases: ["j"],
     category: "owner",
@@ -8,12 +8,25 @@ module.exports = {
         owner: true,
         restrict: true
     },
-    code: async (ctx) => {
-        const url = await ctx.requireUrl(config.bot.groupLink);
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command,
+        config
+    }) => {
+        const example = config.botGroupLink || "https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv";
+        const url = await requireUrl(m, args[0], example, {
+            prefix,
+            command
+        });
         if (!url) return;
-        const urlCode = new URL(url).pathname.split("/").filter(Boolean).pop();
-        if (!urlCode) return await ctx.reply(ctx.format.info(config.msg.invalidUrl));
-        await ctx.groups.acceptInvite(urlCode);
-        await ctx.reply(ctx.format.info("Berhasil join grup."));
+
+        const code = new URL(url).pathname.split("/").filter(Boolean).pop();
+        if (!code) return await m.reply("Kode undangan grup tidak valid.");
+
+        await client.group.joinGroupViaLink(code);
+        await m.reply("Berhasil bergabung ke grup.");
     }
 };

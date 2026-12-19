@@ -1,4 +1,6 @@
-module.exports = {
+import { requireText } from "../../lib/helpers.js";
+
+export default {
     name: "setname",
     category: "group",
     permissions: {
@@ -6,13 +8,21 @@ module.exports = {
         botAdmin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("nirwabot", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command
+    }) => {
+        const input = await requireText(m, text, "Nama Grup Baru", {
+            prefix,
+            command,
             allowQuoted: false
         });
         if (!input) return;
 
-        await ctx.group().updateSubject(input);
-        await ctx.reply(ctx.format.info("Nama grup diubah."));
+        await client.group.setSubject(m.chat, input);
+        await m.reply("Nama grup diubah.");
     }
 };

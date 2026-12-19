@@ -1,23 +1,32 @@
-const config = require("../../config");
+import { createUrl, request } from "../../lib/api.js";
+import { bold } from "../../lib/format.js";
+import { requireUrl } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "pinterestdl",
     aliases: ["pindl"],
     category: "downloader",
-    useAxios: true,
-    code: async (ctx) => {
-        const url = await ctx.requireUrl("https://id.pinterest.com/pin/843580573994363210");
+    run: async ({
+        client,
+        m,
+        args,
+        prefix,
+        command
+    }) => {
+        const url = await requireUrl(m, args[0], "https://id.pinterest.com/pin/843580573994363210", {
+            prefix,
+            command
+        });
         if (!url) return;
-        const apiUrl = ctx.api.createUrl("nexray", "/downloader/pinterest", {
+
+        const apiUrl = createUrl("nexray", "/downloader/pinterest", {
             url
         });
-        const result = (await ctx.request.get(apiUrl)).data?.result;
-        if (!result?.image && !result?.video) return await ctx.reply(ctx.format.info(config.msg.notFound));
-        await ctx.reply({
-            [result.image ? "image" : "video"]: {
-                url: result.image || result.video
-            },
-            caption: `❖ ${ctx.format.bold("URL")}: ${url}`
-        });
+        const res = await request.get(apiUrl);
+        const result = res.data?.result;
+        const mediaUrl = result?.image || result?.video;
+        if (!mediaUrl) return await m.reply("Media tidak ditemukan.");
+
+        await client.sendMedia(m.chat, mediaUrl, `${bold("URL")}: ${url}`, m);
     }
 };

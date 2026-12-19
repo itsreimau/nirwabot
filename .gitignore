@@ -1,4 +1,4 @@
 node_modules/
-state/
-database/
-config.json
+data/
+temp/
+.env

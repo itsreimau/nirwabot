@@ -1,6 +1,8 @@
-const { WelcomeHandler } = require("../../events/messages");
+import { handleGroupEvent } from "../../handler.js";
+import { inlineCode } from "../../lib/format.js";
+import { requireText } from "../../lib/helpers.js";
 
-module.exports = {
+export default {
     name: "simulate",
     aliases: ["sim"],
     category: "group",
@@ -8,28 +10,41 @@ module.exports = {
         botAdmin: true,
         group: true
     },
-    code: async (ctx) => {
-        const input = await ctx.requireText("join", {
+    run: async ({
+        client,
+        m,
+        text,
+        prefix,
+        command,
+        db,
+        config
+    }) => {
+        const input = await requireText(m, text, "join", {
+            prefix,
+            command,
             allowQuoted: false,
-            notes: [`Gunakan: ${ctx.format.inlineCode("leave")} untuk simulasi keluar`]
+            notes: [`Gunakan ${inlineCode("leave")} untuk simulasi keluar`]
         });
         if (!input) return;
 
-        const welcome = {
-            id: ctx.id,
-            participant: {
-                id: ctx.sender.jid,
-                phoneNumber: ctx.sender.phoneNumber
-            }
+        const actionMap = {
+            j: "join",
+            join: "join",
+            l: "leave",
+            leave: "leave"
         };
-        const action = {
-            j: "UserJoin",
-            join: "UserJoin",
-            l: "UserLeave",
-            leave: "UserLeave"
-        } [input.toLowerCase()];
-        if (!action) return await ctx.reply(ctx.format.info(`Simulasi ${ctx.format.inlineCode(input)} tidak valid.`));
-        await WelcomeHandler(ctx, welcome, action, true);
-        await ctx.reply(ctx.format.info("Simulasi berhasil."));
+
+        const action = actionMap[input.toLowerCase()];
+        if (!action) return await m.reply(`Simulasi "${input}" tidak valid.`);
+
+        await handleGroupEvent({
+            client,
+            db,
+            config,
+            groupJid: m.chat,
+            participantJid: m.senderLid || m.sender,
+            type: action,
+            simulate: true
+        });
     }
 };

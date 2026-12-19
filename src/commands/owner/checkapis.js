@@ -1,26 +1,29 @@
-module.exports = {
+import { listApis, request } from "../../lib/api.js";
+
+export default {
     name: "checkapis",
     aliases: ["cekapi", "checkapi"],
     category: "owner",
     permissions: {
         owner: true
     },
-    code: async (ctx) => {
-        const APIs = Object.values(ctx.api.listUrl());
-        const results = await Promise.all(APIs.map(async (api) => {
+    run: async ({
+        m
+    }) => {
+        const apis = Object.values(listApis());
+        const results = await Promise.all(apis.map(async (api) => {
             try {
-                const response = await ctx.request.get(api.baseURL, {
+                const res = await request.get(api.baseURL, {
                     timeout: 5000,
-                    headers: {
-                        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15"
-                    }
+                    allowErrorStatus: true
                 });
-                return `❖ ${api.baseURL} ${response.status >= 200 && response.status < 500 ? ">ᴗ<" : "•︵•"} (${response.status})`;
-            } catch (error) {
-                const status = error.response?.status;
-                return `❖ ${api.baseURL} •︵• (${status || "Tidak ada respon"})`;
+                const ok = res.status >= 200 && res.status < 500;
+                return `- ${api.baseURL}: ${ok ? "OK" : "Error"} (${res.status})`;
+            } catch (err) {
+                return `- ${api.baseURL}: Offline (${err.status || "No response"})`;
             }
         }));
-        await ctx.reply(results.join("\n"));
+
+        await m.reply(results.join("\n"));
     }
 };
