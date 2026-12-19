@@ -1,4 +1,4 @@
-import { Utilities } from "@itsliaaa/starforge";
+import { Utilities, parseCommand } from "@itsliaaa/starforge";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -453,7 +453,7 @@ export function createMessageHandler({
                 }
             }
 
-            const parsed = Utilities.parseCommand(m, prefixes);
+            const parsed = parseCommand(m, prefixes);
             const hasCommand = Boolean(parsed?.prefix && parsed?.command);
 
             if (hasCommand) {
